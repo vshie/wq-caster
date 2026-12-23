@@ -446,4 +446,4 @@ Each milestone ends with something that can be shown working. Milestones 1 to 7 
 - [Celsius sensor](https://bluerobotics.com/?p=5015), [Bar30 guide](https://bluerobotics.com/learn/bar-sensors-guide/), [BarXT product page](https://bluerobotics.com/?p=219055)
 - Blue Robotics libraries: [MS5837](https://github.com/bluerobotics/BlueRobotics_MS5837_Library), [Keller LD](https://github.com/bluerobotics/BlueRobotics_KellerLD_Library), [TMP119](https://github.com/bluerobotics/BlueRobotics_TMP119_Library), [TSYS01](https://github.com/bluerobotics/BlueRobotics_TSYS01_Library)
 - [BlueOS extension docs](https://blueos.cloud/docs/1.2/development/extensions/), [BlueOS source](https://github.com/bluerobotics/BlueOS)
-- [Hardware notes from kona-radar](https://claude.ai/code/artifact/c5a92d0d-f0e6-480e-9d1b-48f54908c959)
+- [kona-radar](https://github.com/Williangalvani/kona-radar), another project on the same board, read for hardware lessons only
