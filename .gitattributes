@@ -3,3 +3,4 @@
 *.step -text -diff
 *.stl binary
 *.bin binary
+*.STEP -text -diff
