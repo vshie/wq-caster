@@ -188,7 +188,7 @@ Keep the last 5 s of samples in memory while at the surface. When a cast starts,
 `<device>-<boot>-<cast>-<random>`, for example `7F3A-0042-003-9C1E`. Device is the last 4 hex digits of the MAC address, boot is a counter kept in flash, and cast restarts at 1 each boot. The random part prevents a clash if flash is erased. The ID never changes, even after a time sync.
 
 The timestamp goes in `meta.json` and the download filename:
-- Synced: `20261223T193000Z_7F3A-0042-003-9C1E.csv`
+- Synced: `20261223T193000Z_Reef-1_7F3A-0042-003-9C1E.csv`. The unit name is left out if there is none
 - Not synced: `unsynced_t000183s_7F3A-0042-003-9C1E.csv`
 
 ### data.csv
@@ -234,6 +234,8 @@ Schema version, cast ID, device, firmware version, boot number, start and end in
 ```json
 {
   "schema": 1,
+  "unit": { "name": "", "device": "7F3A", "setup_done": false },
+  "page": { "theme": "dark" },
   "water": { "type": "salt", "custom_density": null },
   "pressure_sensor": "auto",
   "wifi": { "ssid": "" },
@@ -255,6 +257,9 @@ Schema version, cast ID, device, firmware version, boot number, start and end in
 
 The fresh and salt values are the ones Blue Robotics uses. An empty `ssid` means `WQ-Caster-<device>`.
 
+- **Unit name:** up to 24 printable ASCII characters, because the round display has no others. It appears on the page and display, and in `meta.json`, download filenames, `/info` and `/status`. A cast keeps the name it was recorded under.
+- **Moving a card:** the name belongs to the hardware. `device` records which caster wrote the file. If a card comes from another caster, this one keeps its own name and setup state from flash, uses the other settings, and rewrites the file. A file with no `device` is taken as written.
+- **Theme:** `dark` or `light`, for the web page only. It is shared by everyone who opens the page.
 - **Missing file:** write one with defaults (salt water).
 - **Invalid value:** keep the last good value and show a warning. Never fail to boot because of config.
 - **Saving:** write a temporary file, then rename it. Keep a copy of the last good config in flash.
@@ -297,6 +302,7 @@ Two screens, no touch. Black background, large text, readable through a housing 
 - Local time if synced, otherwise "Time not set" and time since boot.
 - Battery percentage, or "External power". A warning takes this line when there is one.
 - Wi-Fi name and address.
+- Unit name, once set.
 - Casts stored, and the density in use ("Salt" or "Fresh").
 - Warnings in plain words: "No SD card", "No depth sensor", "Card nearly full".
 
@@ -324,7 +330,9 @@ Two screens, no touch. Black background, large text, readable through a housing 
 1. Status: live readings, battery, card space, clock. Time syncs silently when the page opens.
 2. Cast profile: temperature across the top, depth increasing downwards, going down and coming up drawn separately. The newest cast is shown first. Picking another cast shows it. A cast over 30 minutes loads only when asked. The page draws it from `data.csv`, so the API has nothing extra for it.
 3. Casts: ID, start time, duration, maximum depth, flags, download, and delete with confirmation. "Download all" makes one ZIP in the browser.
-4. Settings: water type, the name of the caster's own network, thresholds, display. The caster never joins another network.
+4. Settings: unit name, page theme, water type, the name of the caster's own network, thresholds, display. The caster never joins another network.
+
+**First-time setup.** Until `unit.setup_done` is true, opening the page starts a three-step wizard: unit name, water type, theme. Nothing is saved until Finish. It can be skipped, and then returns at the next visit. The settings can run it again.
 
 The layout is one column on a phone and two from 960 px wide. Style follows the Blue Robotics brand guide: Roboto, and the two-colour logo on Blue Whale.
 

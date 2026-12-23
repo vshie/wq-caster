@@ -49,6 +49,19 @@ bool parseConfig(const std::string& json, Config& config, std::vector<std::strin
     return false;
   }
 
+  JsonVariantConst unit = doc["unit"];
+  if (!unit["name"].isNull()) {
+    const std::string name = unit["name"].is<const char*>() ? unit["name"].as<std::string>() : "\n";
+    if (validUnitName(name)) config.unitName = name;
+    else problems.push_back("unit.name can have up to 24 plain letters, numbers and symbols");
+  }
+  if (unit["device"].is<const char*>()) config.device = unit["device"].as<std::string>();
+  if (unit["setup_done"].is<bool>()) config.setupDone = unit["setup_done"];
+  else if (!unit["setup_done"].isNull()) problems.push_back("unit.setup_done is not valid");
+  JsonVariantConst theme = doc["page"]["theme"];
+  if (theme == "dark" || theme == "light") config.lightTheme = theme == "light";
+  else if (!theme.isNull()) problems.push_back("page.theme is not valid");
+
   number(doc["water"]["custom_density"], "water.custom_density", 900, 1300, config.customDensity,
          problems);
   JsonVariantConst water = doc["water"]["type"];
@@ -123,6 +136,10 @@ bool parseConfig(const std::string& json, Config& config, std::vector<std::strin
 std::string writeConfig(const Config& c) {
   JsonDocument doc;
   doc["schema"] = 1;
+  doc["unit"]["name"] = c.unitName;
+  doc["unit"]["device"] = c.device;
+  doc["unit"]["setup_done"] = c.setupDone;
+  doc["page"]["theme"] = c.lightTheme ? "light" : "dark";
   doc["water"]["type"] = c.waterType;
   if (c.customDensity > 0) doc["water"]["custom_density"] = rounded(c.customDensity, 100);
   else doc["water"]["custom_density"] = nullptr;
@@ -141,6 +158,24 @@ std::string writeConfig(const Config& c) {
   display["units"] = c.imperial ? "imperial" : "metric";
   display["rotation_deg"] = c.rotationDeg;
   return pretty(doc);
+}
+
+bool validUnitName(const std::string& name) {
+  if (name.size() > 24) return false;
+  // Plain characters only: the caster's own screen has no others.
+  for (char ch : name)
+    if (ch < ' ' || ch > '~') return false;
+  return name.empty() || (name.front() != ' ' && name.back() != ' ');
+}
+
+bool claimConfig(Config& c, const Config& own, const std::string& device) {
+  if (c.device == device) return false;
+  if (!c.device.empty()) {
+    c.unitName = own.unitName;
+    c.setupDone = own.setupDone;
+  }
+  c.device = device;
+  return true;
 }
 
 const char* const kCsvHeader =
@@ -214,6 +249,7 @@ std::string writeMeta(const CastInfo& i) {
   doc["schema"] = 1;
   doc["cast_id"] = i.id;
   doc["device"] = i.device;
+  doc["unit_name"] = i.unitName;
   doc["firmware"] = i.firmware;
   doc["boot"] = i.boot;
   doc["boot_token"] = i.bootToken;
@@ -254,6 +290,7 @@ bool parseMeta(const std::string& json, CastInfo& i) {
   if (deserializeJson(doc, json) || !doc["cast_id"].is<const char*>()) return false;
   i.id = doc["cast_id"].as<std::string>();
   i.device = doc["device"] | "";
+  i.unitName = doc["unit_name"] | "";
   i.firmware = doc["firmware"] | "";
   i.boot = doc["boot"] | 0u;
   i.bootToken = doc["boot_token"] | "";

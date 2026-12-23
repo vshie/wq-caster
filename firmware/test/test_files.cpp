@@ -27,13 +27,33 @@ static void config() {
   CHECK(parseConfig(R"({"cast":{"start_depth_m":0.1,"end_depth_m":0.2}})", c, p) && p.size() == 1);
   CHECK(c.cast.startDepthM == 0.15f && c.cast.endDepthM == 0.05f);
 
+  // Unit name, setup and page theme.
+  p.clear();
+  CHECK(!c.setupDone && !c.lightTheme && c.unitName.empty());
+  CHECK(parseConfig(R"({"unit":{"name":"Reef #1","setup_done":true},"page":{"theme":"light"}})", c, p) && p.empty());
+  CHECK(c.unitName == "Reef #1" && c.setupDone && c.lightTheme);
+  CHECK(parseConfig(R"({"unit":{"name":" x","setup_done":1},"page":{"theme":"pink"}})", c, p) && p.size() == 3);
+  CHECK(parseConfig(R"({"unit":{"name":"1234567890123456789012345"}})", c, p) && p.size() == 4);
+  CHECK(parseConfig(R"({"unit":{"name":5}})", c, p) && p.size() == 5 && c.unitName == "Reef #1");
+  // A card from another caster does not rename this one, but a hand-written file can.
+  Config own;
+  own.unitName = "Boat";
+  own.setupDone = true;
+  Config other = c;
+  other.device = "AAAA";
+  CHECK(claimConfig(other, own, "7F3A") && other.unitName == "Boat" && other.device == "7F3A");
+  CHECK(!claimConfig(other, own, "7F3A"));
+  other = c;
+  other.device = "";
+  CHECK(claimConfig(other, own, "7F3A") && other.unitName == "Reef #1" && other.device == "7F3A");
+
   c.ssid = "Bob's \"boat\"";
   c.imperial = true;
   c.pressure = PressureChoice::BarXT;
   Config d;
   p.clear();
   CHECK(parseConfig(writeConfig(c), d, p) && p.empty());
-  CHECK(writeConfig(d) == writeConfig(c) && d.ssid == c.ssid && d.imperial);
+  CHECK(writeConfig(d) == writeConfig(c) && d.ssid == c.ssid && d.imperial && d.lightTheme);
   p.clear();
   CHECK(parseConfig(writeConfig(Config{}), d, p) && p.empty());
 }
@@ -67,7 +87,7 @@ static void meta() {
   CastInfo i;
   i.id = makeCastId("7F3A", 42, 3, 0x9C1E);
   CHECK(i.id == "7F3A-0042-003-9C1E");
-  i.device = "7F3A"; i.boot = 42; i.startMs = 183400; i.endMs = 9000000000; i.maxDepthM = 12.5f;
+  i.device = "7F3A"; i.unitName = "Reef #1"; i.boot = 42; i.startMs = 183400; i.endMs = 9000000000; i.maxDepthM = 12.5f;
   i.surfaceMbar = 1013.2f; i.rows = 10; i.state = "closed"; i.zeroUncertain = true;
   i.zeroSource = ZeroSource::Saved; i.endReason = EndReason::Settled; i.waterType = "salt";
   CastInfo j;

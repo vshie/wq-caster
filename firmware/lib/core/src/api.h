@@ -17,7 +17,7 @@ struct ClockState {
 };
 
 struct DeviceStatus {
-  std::string device, firmware, ssid, warning;
+  std::string device, unitName, firmware, ssid, warning;
   std::string pressureSensor, tempSensor;
   CastState state = CastState::Boot;
   Sample sample;

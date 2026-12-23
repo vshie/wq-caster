@@ -53,6 +53,7 @@ ApiResponse getInfo(ApiHost& host) {
   doc["product"] = "WQ Caster";
   doc["api"] = 1;
   doc["device"] = s.device;
+  doc["unit_name"] = s.unitName;
   doc["firmware"] = s.firmware;
   doc["boot_ms"] = s.bootMs;
   return json(doc);
@@ -63,6 +64,7 @@ ApiResponse getStatus(ApiHost& host) {
   const ClockState c = host.clock();
   JsonDocument doc;
   doc["device"] = s.device;
+  doc["unit_name"] = s.unitName;
   doc["firmware"] = s.firmware;
   doc["state"] = stateName(s.state);
   put(doc["temp_c"].to<JsonVariant>(), s.sample.tempC, 4);
@@ -229,15 +231,23 @@ bool validCastId(const std::string& id) {
 }
 
 std::string downloadName(const CastInfo& c) {
+  std::string unit;
+  for (char ch : c.unitName) {
+    const bool plain = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+    if (plain) unit += ch;
+    else if (!unit.empty() && unit.back() != '-') unit += '-';
+  }
+  while (!unit.empty() && unit.back() == '-') unit.pop_back();
+  if (!unit.empty()) unit += '_';
   if (c.utcKnown) {
     std::string t;
     for (char ch : isoTime(c.startMs + c.utcOffsetMs).substr(0, 19))
       if (ch != '-' && ch != ':') t += ch;
-    return t + "Z_" + c.id + ".csv";
+    return t + "Z_" + unit + c.id + ".csv";
   }
   char b[32];
   std::snprintf(b, sizeof(b), "unsynced_t%06ds_", static_cast<int>(c.startMs / 1000));
-  return b + c.id + ".csv";
+  return b + unit + c.id + ".csv";
 }
 
 bool parseRange(const std::string& header, int64_t size, int64_t& first, int64_t& last,

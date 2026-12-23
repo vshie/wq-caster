@@ -10,6 +10,10 @@ namespace core {
 enum class PressureChoice { Auto, Bar30, Bar02, BarXT };
 
 struct Config {
+  std::string unitName;            // empty until set up
+  std::string device;              // the caster this file was written by
+  bool setupDone = false;          // the page's first-time setup was finished
+  bool lightTheme = false;         // web page only
   std::string waterType = "salt";  // fresh, salt or custom
   float customDensity = 0;         // 0 when unset
   PressureChoice pressure = PressureChoice::Auto;
@@ -25,6 +29,11 @@ struct Config {
 // leaving `config` unchanged.
 bool parseConfig(const std::string& json, Config& config, std::vector<std::string>& problems);
 std::string writeConfig(const Config& config);
+// A unit's name belongs to the hardware. If `config` was read from a card written
+// by another caster, this restores the name and setup state in `own`. Returns true
+// if anything changed, so that the file should be written again.
+bool claimConfig(Config& config, const Config& own, const std::string& device);
+bool validUnitName(const std::string& name);
 
 extern const char* const kCsvHeader;
 // Without a known offset the time_utc column is left empty.

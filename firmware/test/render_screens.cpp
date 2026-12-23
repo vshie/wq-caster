@@ -9,15 +9,15 @@ int main(int argc, char** argv) {
   using namespace ui;
   constexpr int n = 6;
   std::vector<std::vector<uint16_t>> s(n, std::vector<uint16_t>(kScreen * kScreen, 0xF81F));
-  SurfaceView v{14.2578f, -0.001f};
+  SurfaceView v{"Reef 1", 14.2578f, -0.001f};
   v.time = "14:32:05"; v.battery = "71% battery"; v.water = "Salt"; v.casts = 12;
   v.ssid = "WQ-Caster-7F3A"; v.address = "192.168.4.1";
   drawSurface(s[0].data(), v);
-  v = {-1.5f, NAN};
+  v = {"", -1.5f, NAN};
   v.uptimeS = 7500; v.battery = "external power"; v.water = "Custom"; v.casts = 1;
   v.warning = "No depth sensor";
   drawSurface(s[1].data(), v);
-  v = {28.75f, 123.45f, true};
+  v = {"WWWWWWWWWWWWWWWWWWWWWWWW", 28.75f, 123.45f, true};
   v.ssid = "A-Very-Long-Network-Name-Of-32-C"; v.address = "192.168.4.1"; v.casts = 1234;
   v.uptimeS = 60; v.battery = "100% battery"; v.water = "Fresh"; v.warning = "No SD card";
   drawSurface(s[2].data(), v);

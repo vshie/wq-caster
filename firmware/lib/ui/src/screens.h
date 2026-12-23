@@ -9,6 +9,7 @@ namespace ui {
 constexpr int kScreen = 466;
 
 struct SurfaceView {
+  std::string name{};     // empty until set up
   float tempC = 0;   // NAN when missing
   float depthM = 0;  // NAN when missing
   bool imperial = false;

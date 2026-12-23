@@ -103,7 +103,7 @@ struct Record {
 };
 
 struct CastInfo {
-  std::string id, device, firmware, pressureSensor, tempSensor, waterType;
+  std::string id, device, unitName, firmware, pressureSensor, tempSensor, waterType;
   uint32_t boot = 0;
   // Random per power-up. Unlike the counter it cannot repeat if flash is erased,
   // so it decides which casts a clock sync applies to.
@@ -147,7 +147,8 @@ class CastSession {
     base_.pressureSensor = pressure;
     base_.tempSensor = temperature;
   }
-  // Used by casts that start from now on.
+  // These are used by casts that start from now on.
+  void setUnitName(const std::string& name) { base_.unitName = name; }
   void setTime(int64_t utcOffsetMs, const std::string& source) {
     base_.utcKnown = true;
     base_.utcOffsetMs = utcOffsetMs;

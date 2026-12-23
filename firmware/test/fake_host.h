@@ -28,6 +28,7 @@ struct FakeHost : core::ApiHost {
     core::CastInfo i;
     i.id = core::makeCastId("7F3A", boot, n, static_cast<uint16_t>(0xA000 + boot * 16 + n));
     i.device = "7F3A";
+    i.unitName = cfg.unitName;
     i.boot = boot;
     i.bootToken = token;
     i.startMs = startMs;
@@ -62,7 +63,8 @@ struct FakeHost : core::ApiHost {
   core::DeviceStatus status() override {
     core::DeviceStatus s;
     s.device = "7F3A";
-    s.firmware = "0.2.0";
+    s.unitName = cfg.unitName;
+    s.firmware = "0.3.0";
     s.ssid = cfg.ssid.empty() ? "WQ-Caster-7F3A" : cfg.ssid;
     s.pressureSensor = "Bar30";
     s.tempSensor = "Celsius R3";

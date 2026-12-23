@@ -7,9 +7,11 @@
 <style>
 /* Blue Robotics brand guide, version 1.0: colours and Roboto. */
 @font-face { font-family:Roboto; src:url(roboto.woff2) format("woff2"); font-weight:100 900; }
-:root { color-scheme:light dark; --whale:#012f46; --blue:#2699d0; --mariner:#135ea4; --yellow:#fedd00; --tuna:#909d8d; --oyster:#403b3b;
+/* Dark is the default. Light is chosen in the settings and kept on the caster. */
+:root { color-scheme:dark; --whale:#012f46; --blue:#2699d0; --mariner:#135ea4; --yellow:#fedd00; --tuna:#909d8d; --oyster:#403b3b;
+  --bg:#001a28; --card:var(--whale); --ink:#fff; --soft:#a9c3cf; --line:#1d4e66; --main:var(--blue); --onmain:#000; --pick:#0a4059; --bad:#ff9a91; --down:var(--blue); --up:var(--tuna); }
+:root[data-theme=light] { color-scheme:light;
   --bg:#edf6f9; --card:#fff; --ink:#012f46; --soft:#4d626d; --line:#cfe0e8; --main:var(--mariner); --onmain:#fff; --pick:#e3f2f8; --bad:#b3261e; --down:var(--mariner); --up:var(--oyster); }
-@media (prefers-color-scheme:dark) { :root { --bg:#001a28; --card:var(--whale); --ink:#fff; --soft:#a9c3cf; --line:#1d4e66; --main:var(--blue); --onmain:#000; --pick:#0a4059; --bad:#ff9a91; --down:var(--blue); --up:var(--tuna); } }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Roboto, system-ui, sans-serif; }
 .top { background:var(--whale); color:#fff; }
@@ -58,6 +60,16 @@ details { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; }
 .rule { margin:10px 0; line-height:2.9; } .rule input { width:72px; min-height:38px; height:38px; padding:4px 8px; margin:3px 2px; }
 form > .actions { margin-top:18px; } #saved:empty, #reapplied:empty, #got:empty { display:none; } #saved { margin:10px 0 0; }
+#setup { position:fixed; inset:0; z-index:1; overflow:auto; background:var(--bg); }
+#setup form { min-height:calc(100% - 87px); max-width:520px; margin:0 auto; padding:28px 20px; display:grid; align-content:start; }
+#setup h2 { font-size:26px; line-height:1.2; margin:4px 0 0; } #setup h2:focus { outline:none; } #setup form p { margin:8px 0 0; }
+.steps { display:flex; gap:6px; margin:0 0 20px; } .steps i { flex:1; height:4px; border-radius:2px; background:var(--line); } .steps i.on { background:var(--blue); }
+.choices { display:grid; gap:10px; margin:20px 0 0; border:0; padding:0; min-width:0; } .choices.pair { grid-template-columns:1fr 1fr; }
+.choice { display:flex; align-items:center; gap:14px; margin:0; padding:14px 16px; min-height:60px; border:1px solid var(--tuna); border-radius:8px; background:var(--card); cursor:pointer; }
+.choice:has(:checked) { border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); background:var(--pick); } .choice:has(:focus-visible) { outline:3px solid var(--blue); outline-offset:2px; }
+.choice input { width:20px; height:20px; min-height:0; margin:0; flex:none; accent-color:var(--blue); } .choice small { display:block; }
+#setup .actions { margin-top:28px; } #setup .actions .main { margin-left:auto; min-width:120px; justify-content:center; }
+.plain { border-color:transparent; } .problem { color:var(--bad); font-weight:700; }
 [hidden] { display:none !important; }
 @media (min-width:960px) {
   main { grid-template:"live data" auto "set data" 1fr / 340px minmax(0,1fr); padding:20px; gap:20px; } main > .data { grid-area:data; gap:20px; } main > :first-child { grid-area:live; } main > :last-child { grid-area:set; align-self:start; }
@@ -65,9 +77,41 @@ form > .actions { margin-top:18px; } #saved:empty, #reapplied:empty, #got:empty 
   .cast { grid-template-columns:minmax(0,1fr) auto; align-items:center; } .cast .actions { flex-wrap:nowrap; }
 }
 </style>
+<script>try { document.documentElement.dataset.theme = localStorage.theme || 'dark'; } catch (e) {}</script>
 </head>
 <body>
-<header class="top"><div><svg viewBox="0 0 620 94" role="img" aria-label="Blue Robotics"><path fill="#2699d0" d="M120.9 39.1C129.6 39.1 138.1 39.1 146.5 39C147.9 39 149.3 38.8 150.7 38.4C153 37.9 155.2 35.4 155.3 33.4C155.4 31.4 153.8 29 151.6 28C150.2 27.5 148.6 27.3 147.1 27.2C139.2 27.1 131.3 27.2 123.5 27.2C122.6 27.2 121.8 27.3 120.9 27.3ZM120.9 68.3L152.7 68.3C152.9 68.3 153.1 68.3 153.4 68.2C157.3 67.3 159.7 65.8 159.9 61.7C160.1 58.1 160.1 54.6 159.9 51.1C159.8 47.5 158.2 45.4 154.9 44.6C153.4 44.2 151.7 44 150.1 44C141.1 43.9 132.1 43.9 123.2 44C122.4 44 121.7 44.1 120.9 44.2ZM158.4 40C159.5 40.8 160.4 41.3 161.2 42C164 44.2 165.4 47 165.4 50.6C165.4 54.4 165.3 58.3 165.4 62.1C165.5 67.5 161.5 71.4 157.2 72.8C155.6 73.4 153.7 73.6 152 73.6C141.1 73.6 130.1 73.5 119.1 73.7C116.3 73.7 114.9 72.9 114.9 69.4C115.1 55.1 115 40.8 115 26.4C115 25.9 114.9 25.4 115 24.8C115.1 23 116 22.2 117.7 22.1C118.6 22 119.4 22.1 120.3 22.1L148.2 22.1C151.8 22.1 154.8 23.4 157.5 25.8C161.2 29 161.9 34.7 159.1 38.6C158.9 38.9 158.7 39.3 158.4 40M243.1 53.9C243.7 54.1 243.8 54.3 244 54.3C251.6 54.3 259.1 54.4 266.6 54.3C268.1 54.3 269.7 53.7 271 53.1C273.3 51.9 273.7 49.3 272.3 47.2C271.3 45.6 269.9 45.1 268.1 45.1L253.5 45.1C251.5 45.1 249.5 45 247.5 45.2C244.8 45.4 243.3 46.9 243.2 49.6C243.1 51 243.1 52.5 243.1 53.9M243.1 59.1L243.1 62.8C243.2 66.6 244.9 68.3 248.8 68.3C254.7 68.4 260.6 68.3 266.4 68.4C267.7 68.4 268.9 68.8 270.3 68.9C270.4 69.9 270.5 70.6 270.5 71.2C270.3 73 269.8 73.5 268 73.5C266.1 73.6 264.3 73.6 262.4 73.6C257.7 73.6 253.1 73.5 248.4 73.6C242.6 73.8 236.9 69.1 237.2 62.5C237.4 58.6 237.2 54.7 237.3 50.9C237.3 44.2 241.5 39.9 248.1 39.8C254.9 39.8 261.7 39.8 268.4 39.8C271.1 39.8 273.3 40.8 275.4 42.4C278.8 45.2 279.2 48.8 278.2 52.6C277.3 56.1 272.4 59.1 269.4 59.1C261.7 59 253.9 59.1 246.2 59.1ZM224.4 40C228.2 39.7 229 40.3 229 43.9C229.1 52.3 229 60.6 229 69C229 69.6 229 70.3 228.8 70.9C228.2 73.5 227.2 74.2 224.9 73.3C223.5 72.7 222.4 72.8 221.1 73.2C220.1 73.5 218.9 73.6 217.8 73.6C211.4 73.6 205 73.5 198.5 73.6C192.7 73.7 187.1 69 187.4 62.4C187.6 56.3 187.4 50.2 187.4 44.2C187.4 43.4 187.3 42.6 187.4 41.9C187.7 40.5 188.8 39.7 190.4 39.8C191.9 39.8 192.9 40.6 193.2 42C193.3 42.8 193.2 43.5 193.2 44.3L193.2 62.8C193.2 66.4 195 68.2 198.7 68.3C204.9 68.3 211.1 68.3 217.3 68.3C221.4 68.2 223.2 66.4 223.2 62.5C223.3 56.2 223.2 49.9 223.2 43.6C223.2 42.3 223.2 41 224.4 40M173.4 47.9L173.4 26.7C173.4 26.1 173.4 25.4 173.4 24.7C173.6 22.9 174.6 21.9 176.4 22C178.1 22 179 22.9 179.2 24.6C179.3 25.1 179.2 25.7 179.2 26.2L179.2 69.2C179.2 69.8 179.3 70.5 179.2 71.2C178.9 72.8 177.8 73.6 176.2 73.6C174.7 73.6 173.6 72.7 173.4 71.3C173.2 70.6 173.3 69.8 173.3 69C173.4 61.9 173.4 54.9 173.4 47.9M66.4 90.2C62.7 84.4 59.9 78.4 58.9 72.2C62.3 69.6 65.4 67.5 68 64.8C76.9 56 77.9 39.4 68.2 29.3C64.9 25.9 61.3 23.2 56.7 21.8C56.1 21.6 55.3 21 55.1 20.4C52.6 13 47.7 7 42.4 1C46 0.1 49.3 0 52.8 0.5C56.6 1.1 60.4 1.6 64 3C78.9 8.6 88.8 19 93.5 34.1C94.8 38.4 95.6 42.9 95.4 47.3C94.9 59.5 90.9 70.4 82.2 79.3C77.8 83.9 72.7 87.5 66.4 90.2M28.9 4.2C32.6 10 35.5 15.9 36.5 22.1C33.2 24.8 30.1 26.9 27.5 29.6C18.7 38.5 17.8 55.1 27.5 65.1C30.8 68.5 34.5 71.2 39 72.6C39.7 72.7 40.5 73.3 40.7 73.9C43.3 81.3 48.1 87.2 53.5 93.2C49.8 94.2 46.6 94.3 43.1 93.7C39.2 93.2 35.4 92.7 31.8 91.4C16.9 85.8 7 75.5 2.2 60.4C0.8 56.1 0 51.7 0.1 47.2C0.6 35 4.6 24.1 13.3 15.1C17.7 10.5 22.8 6.9 28.9 4.2"/><path fill="#fff" d="M322.3 50.7C327.3 55.9 332 60.9 336.6 65.9C337.6 67 338.6 68 339.5 69.1C340.5 70.4 340.6 71.8 339.7 72.7C338.8 73.8 337.2 73.9 335.8 72.9C335.4 72.6 335 72.2 334.6 71.8C328.5 65.3 322.3 58.8 316.3 52.2C315.2 50.9 314.1 50.4 312.3 50.4C307.9 50.6 303.5 50.5 299 50.5C296.5 50.4 295.7 49.7 295.7 47.8C295.7 46.2 296.3 45.4 298 45.3C299.1 45.2 300.3 45.2 301.4 45.2C307.9 45.2 314.4 45.3 321 45.2C322.9 45.1 324.9 44.6 326.8 44C328.8 43.3 329.9 41.6 329.9 39.4C330 37.3 330 35.3 329.9 33.2C329.9 31 328.8 29.3 326.8 28.6C325.3 28 323.8 27.5 322.3 27.4C312.2 27.3 302.1 27.4 292.1 27.4C291.8 27.4 291.5 27.5 290.9 27.7L290.9 68.6C290.9 69.5 291 70.4 290.9 71.3C290.6 73 289.6 73.8 287.9 73.7C286.3 73.6 285.5 72.9 285.3 71.3C285.2 70.6 285.2 69.9 285.2 69.3L285.2 26.6C285.2 26 285.2 25.3 285.3 24.6C285.5 23 286.2 22.3 287.8 22.1C288.4 22.1 288.9 22.1 289.5 22.1C300.3 22.1 311.2 22.1 322 22.1C325.5 22.1 328.6 23 331.3 25C334 27.1 335.5 29.8 335.6 33.2C335.6 35 335.6 36.7 335.6 38.5C335.5 44.4 332.2 48.5 326.5 49.9C325.2 50.1 323.9 50.3 322.3 50.7M415 68.3C418.2 68.3 421.4 68.4 424.6 68.2C428.3 68.1 430 66.2 430.1 62.6C430.1 58.5 430.1 54.5 430.1 50.4C430 47 428.2 45.1 424.7 45C418.3 44.9 411.9 44.9 405.5 45C401.8 45.1 400.1 46.9 400 50.6C400 54.5 400.2 58.3 400 62.2C399.7 66.4 402.6 68.3 406 68.3C409 68.2 412 68.3 415 68.3M400 40.2C403.1 40.1 405.9 39.9 408.8 39.8C414.2 39.8 419.6 39.8 425 39.8C427.7 39.8 430 40.7 432.1 42.3C434.3 44.1 435.6 46.4 435.6 49.1C435.8 54.3 435.8 59.4 435.4 64.6C435 69.6 431.1 73.4 426 73.5C418.7 73.7 411.4 73.6 404.1 73.5C402.7 73.5 401.3 72.9 399.6 72.5C399.5 72.5 399.1 73 398.6 73.2C396.1 74.3 394.5 73.3 394.3 70.6C394.2 69.9 394.3 69.3 394.3 68.6L394.3 27C394.3 26.1 394.2 25.3 394.3 24.4C394.6 22.8 395.4 22 397 22C398.7 21.9 399.7 22.7 399.9 24.4C400.1 25.4 400 26.4 400 27.4C400 31.7 400 36.1 400 40.2M364.9 68.4C368.2 68.4 371.5 68.5 374.8 68.3C378.4 68.2 380.2 66.4 380.2 63C380.3 58.8 380.3 54.5 380.2 50.2C380.2 46.9 378.5 45.1 375.1 45C368.5 44.9 361.8 44.9 355.2 45C351.9 45.1 350.2 47 350.2 50.3C350.2 54.5 350.2 58.6 350.2 62.8C350.3 66.4 352 68.2 355.7 68.3C358.7 68.4 361.8 68.4 364.9 68.4M365.2 39.8C368.6 39.8 371.9 39.8 375.2 39.8C381.7 39.9 385.8 44.2 385.8 50.7C385.9 54.7 385.9 58.6 385.8 62.6C385.8 69.1 381.7 73.5 375.2 73.6C368.5 73.6 361.7 73.7 355 73.6C348.7 73.4 344.5 69.1 344.4 62.8C344.4 58.6 344.4 54.4 344.4 50.2C344.5 44.3 348.7 40 354.6 39.9C358.1 39.7 361.7 39.8 365.2 39.8M465 68.4C468.2 68.4 471.4 68.4 474.6 68.3C478.1 68.2 479.9 66.4 479.9 63C480 58.8 480 54.6 479.9 50.5C479.9 46.9 478.2 45.1 474.7 45C468.2 44.9 461.7 45 455.2 45C452.1 44.9 449.7 47.4 449.8 50.4C450.1 54.5 449.9 58.5 449.9 62.6C449.9 66.6 451.6 68.3 455.7 68.4C458.8 68.4 462 68.4 465 68.4M465.1 39.8C468.4 39.8 471.7 39.8 475 39.8C481.4 39.9 485.5 44.1 485.6 50.4C485.6 54.6 485.6 58.8 485.6 63C485.5 69 481.3 73.4 475.2 73.5C468.3 73.6 461.5 73.6 454.6 73.6C450 73.6 444 69.9 444.1 63C444.2 58.7 444.1 54.5 444.2 50.1C444.3 44.3 448.4 40 454.4 39.8C458 39.7 461.5 39.8 465.1 39.8M595 73.6L581.4 73.6C579 73.5 577.9 72.7 577.9 71C577.9 69.3 579 68.4 581.4 68.4C589.7 68.4 598 68.4 606.3 68.4C607.4 68.4 608.6 68.5 609.6 68.3C611.8 67.9 613.6 66 613.6 64C613.7 62.1 612.1 60.1 609.9 59.6C608.6 59.3 607.3 59.2 605.9 59.2C600.1 59.1 594.2 59.1 588.3 59.1C584.9 59.1 582.1 57.7 580 55.1C577.1 51.7 577.2 47.1 580.2 43.7C582.3 41.3 585 39.9 588.3 39.9L607.9 39.9C609.1 39.9 610.4 39.8 611 41.3C611.6 43 610.8 44.6 608.9 45C608 45.1 607.1 45 606.2 45L590 45C588.5 45 586.9 45 585.6 46.1C584.2 47.2 583.4 48.5 583.8 50.4C584.1 52.2 585.3 53.3 587 53.8C588.2 54.1 589.5 54.1 590.6 54.1C596.2 54.2 601.7 54.1 607.3 54.1C609.7 54.1 612.1 54.5 614.3 55.7C617.6 57.6 619.6 60.6 619.4 64.4C619.1 68.6 616.5 71.4 612.6 72.9C611.2 73.4 609.6 73.6 608 73.6C603.6 73.6 599.3 73.6 595 73.6M556.8 73.6C552.4 73.6 548.1 73.6 543.8 73.6C541.7 73.6 539.6 73.2 537.8 72.1C534.7 70.2 532.7 67.5 532.7 63.7C532.6 58.9 532.5 54.1 532.7 49.2C532.9 44.4 536.9 40.1 541.8 39.9C549 39.6 556.2 39.8 563.3 39.8C565.2 39.8 565.8 40.6 565.9 42.2C565.9 43.7 565.2 44.6 563.6 44.9C562.8 45 562 44.9 561.3 44.9L545.7 44.9C544.7 44.9 543.7 44.9 542.7 45.1C540.1 45.4 538.4 47.1 538.4 49.6C538.3 54.2 538.3 58.8 538.4 63.5C538.4 66.2 540.1 67.9 542.8 68.2C543.8 68.3 544.8 68.3 545.8 68.3L569.4 68.3C570.4 68.3 571.3 68.4 572.3 68.6C573.5 68.9 574.1 69.9 574 71.1C573.9 72.2 573.3 73.3 572 73.5C571.2 73.6 570.4 73.6 569.6 73.6C565.4 73.6 561.1 73.6 556.8 73.6M501.3 39.8C504.1 39.8 506.3 39.8 508.5 39.8C510.4 39.8 511.1 40.6 511.2 42C511.3 43.7 510.5 44.8 508.7 44.9C506.4 45 504.1 44.9 501.6 44.9C501.5 46 501.4 46.8 501.4 47.7L501.4 68.8C501.4 69.6 501.4 70.4 501.3 71.1C501.1 72.8 500.5 73.5 498.8 73.5C497.1 73.6 496.1 72.8 495.9 71.1C495.8 70.3 495.9 69.4 495.9 68.5L495.9 45.5C494.5 44.9 493.1 44.6 491.9 43.8C491.6 43.6 491.4 42.7 491.4 42C491.5 40.4 492.4 39.9 495.9 39.6C495.9 37.3 495.8 34.9 495.9 32.5C495.9 30.4 496.8 29.7 498.8 29.8C500.5 29.9 501.2 30.4 501.3 32.2C501.4 34.6 501.3 37.1 501.3 39.8M523.2 56.8C523.2 61.2 523.2 65.6 523.2 70C523.2 70.8 523.1 71.8 522.6 72.5C521.9 73.7 520.6 73.7 519.4 73.5C518.3 73.2 517.8 72.4 517.7 71.3C517.7 69.9 517.7 68.6 517.7 67.3L517.7 44.5C517.7 43.6 517.6 42.7 517.8 41.8C517.9 40.3 518.7 39.8 520.2 39.8C521.6 39.7 522.6 40.2 523 41.6C523.2 42.3 523.2 43.1 523.2 43.8ZM523.9 32C523.9 34.2 522.6 35.3 520.3 35.2C518 35.2 516.7 33.8 516.7 31.8C516.8 29.6 518.1 28.5 520.5 28.5C522.8 28.6 523.9 29.7 523.9 32"/></svg><p><strong class="name" role="heading" aria-level="1">WQ Caster</strong><span id="device"></span></p></div></header>
+<div id="setup" role="dialog" aria-modal="true" aria-labelledby="stepTitle" hidden>
+<header class="top"><div><svg viewBox="0 0 620 94" role="img" aria-label="Blue Robotics"><use href="#logo"/></svg><p><strong class="name">WQ Caster</strong><span id="setupDevice"></span></p></div></header>
+<form id="setupForm" novalidate>
+  <div class="steps" aria-hidden="true"><i></i><i></i><i></i></div>
+  <span class="soft" id="stepCount"></span>
+  <h2 id="stepTitle" tabindex="-1"></h2>
+  <div data-step="Name this caster">
+    <p class="soft">The name shows on this page and on the caster's screen, and goes into each cast it records.</p>
+    <label>Unit name <input id="setupName" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next"><small>Up to 24 plain letters, numbers and symbols. For example, Reef 1.</small></label>
+  </div>
+  <div data-step="What water will it measure?">
+    <p class="soft">Depth is worked out from pressure, so it depends on how dense the water is.</p>
+    <fieldset class="choices" aria-labelledby="stepTitle">
+      <label class="choice"><input type="radio" name="setupWater" value="salt"><span>Salt water<small>Sea and coast, 1029 kg/m³</small></span></label>
+      <label class="choice"><input type="radio" name="setupWater" value="fresh"><span>Fresh water<small>Lakes and rivers, 997 kg/m³</small></span></label>
+      <label class="choice"><input type="radio" name="setupWater" value="custom"><span>Something else<small>Enter a density</small></span></label>
+    </fieldset>
+    <label id="setupDensityRow" hidden>Density, kg/m³ <input id="setupDensity" type="number" min="900" max="1300" step="0.1" inputmode="decimal"></label>
+  </div>
+  <div data-step="Dark or light?">
+    <p class="soft">This changes the page for everyone who joins this caster. Light can be easier to read in bright sun.</p>
+    <fieldset class="choices pair" aria-labelledby="stepTitle">
+      <label class="choice"><input type="radio" name="setupTheme" value="dark"><span>Dark</span></label>
+      <label class="choice"><input type="radio" name="setupTheme" value="light"><span>Light</span></label>
+    </fieldset>
+  </div>
+  <p class="problem" id="setupProblem" role="alert"></p>
+  <div class="actions"><button type="button" class="plain" id="setupBack"></button><button class="main" id="setupNext"></button></div>
+</form>
+</div>
+<div id="app">
+<header class="top"><div><svg viewBox="0 0 620 94" role="img" aria-label="Blue Robotics"><g id="logo"><path fill="#2699d0" d="M120.9 39.1C129.6 39.1 138.1 39.1 146.5 39C147.9 39 149.3 38.8 150.7 38.4C153 37.9 155.2 35.4 155.3 33.4C155.4 31.4 153.8 29 151.6 28C150.2 27.5 148.6 27.3 147.1 27.2C139.2 27.1 131.3 27.2 123.5 27.2C122.6 27.2 121.8 27.3 120.9 27.3ZM120.9 68.3L152.7 68.3C152.9 68.3 153.1 68.3 153.4 68.2C157.3 67.3 159.7 65.8 159.9 61.7C160.1 58.1 160.1 54.6 159.9 51.1C159.8 47.5 158.2 45.4 154.9 44.6C153.4 44.2 151.7 44 150.1 44C141.1 43.9 132.1 43.9 123.2 44C122.4 44 121.7 44.1 120.9 44.2ZM158.4 40C159.5 40.8 160.4 41.3 161.2 42C164 44.2 165.4 47 165.4 50.6C165.4 54.4 165.3 58.3 165.4 62.1C165.5 67.5 161.5 71.4 157.2 72.8C155.6 73.4 153.7 73.6 152 73.6C141.1 73.6 130.1 73.5 119.1 73.7C116.3 73.7 114.9 72.9 114.9 69.4C115.1 55.1 115 40.8 115 26.4C115 25.9 114.9 25.4 115 24.8C115.1 23 116 22.2 117.7 22.1C118.6 22 119.4 22.1 120.3 22.1L148.2 22.1C151.8 22.1 154.8 23.4 157.5 25.8C161.2 29 161.9 34.7 159.1 38.6C158.9 38.9 158.7 39.3 158.4 40M243.1 53.9C243.7 54.1 243.8 54.3 244 54.3C251.6 54.3 259.1 54.4 266.6 54.3C268.1 54.3 269.7 53.7 271 53.1C273.3 51.9 273.7 49.3 272.3 47.2C271.3 45.6 269.9 45.1 268.1 45.1L253.5 45.1C251.5 45.1 249.5 45 247.5 45.2C244.8 45.4 243.3 46.9 243.2 49.6C243.1 51 243.1 52.5 243.1 53.9M243.1 59.1L243.1 62.8C243.2 66.6 244.9 68.3 248.8 68.3C254.7 68.4 260.6 68.3 266.4 68.4C267.7 68.4 268.9 68.8 270.3 68.9C270.4 69.9 270.5 70.6 270.5 71.2C270.3 73 269.8 73.5 268 73.5C266.1 73.6 264.3 73.6 262.4 73.6C257.7 73.6 253.1 73.5 248.4 73.6C242.6 73.8 236.9 69.1 237.2 62.5C237.4 58.6 237.2 54.7 237.3 50.9C237.3 44.2 241.5 39.9 248.1 39.8C254.9 39.8 261.7 39.8 268.4 39.8C271.1 39.8 273.3 40.8 275.4 42.4C278.8 45.2 279.2 48.8 278.2 52.6C277.3 56.1 272.4 59.1 269.4 59.1C261.7 59 253.9 59.1 246.2 59.1ZM224.4 40C228.2 39.7 229 40.3 229 43.9C229.1 52.3 229 60.6 229 69C229 69.6 229 70.3 228.8 70.9C228.2 73.5 227.2 74.2 224.9 73.3C223.5 72.7 222.4 72.8 221.1 73.2C220.1 73.5 218.9 73.6 217.8 73.6C211.4 73.6 205 73.5 198.5 73.6C192.7 73.7 187.1 69 187.4 62.4C187.6 56.3 187.4 50.2 187.4 44.2C187.4 43.4 187.3 42.6 187.4 41.9C187.7 40.5 188.8 39.7 190.4 39.8C191.9 39.8 192.9 40.6 193.2 42C193.3 42.8 193.2 43.5 193.2 44.3L193.2 62.8C193.2 66.4 195 68.2 198.7 68.3C204.9 68.3 211.1 68.3 217.3 68.3C221.4 68.2 223.2 66.4 223.2 62.5C223.3 56.2 223.2 49.9 223.2 43.6C223.2 42.3 223.2 41 224.4 40M173.4 47.9L173.4 26.7C173.4 26.1 173.4 25.4 173.4 24.7C173.6 22.9 174.6 21.9 176.4 22C178.1 22 179 22.9 179.2 24.6C179.3 25.1 179.2 25.7 179.2 26.2L179.2 69.2C179.2 69.8 179.3 70.5 179.2 71.2C178.9 72.8 177.8 73.6 176.2 73.6C174.7 73.6 173.6 72.7 173.4 71.3C173.2 70.6 173.3 69.8 173.3 69C173.4 61.9 173.4 54.9 173.4 47.9M66.4 90.2C62.7 84.4 59.9 78.4 58.9 72.2C62.3 69.6 65.4 67.5 68 64.8C76.9 56 77.9 39.4 68.2 29.3C64.9 25.9 61.3 23.2 56.7 21.8C56.1 21.6 55.3 21 55.1 20.4C52.6 13 47.7 7 42.4 1C46 0.1 49.3 0 52.8 0.5C56.6 1.1 60.4 1.6 64 3C78.9 8.6 88.8 19 93.5 34.1C94.8 38.4 95.6 42.9 95.4 47.3C94.9 59.5 90.9 70.4 82.2 79.3C77.8 83.9 72.7 87.5 66.4 90.2M28.9 4.2C32.6 10 35.5 15.9 36.5 22.1C33.2 24.8 30.1 26.9 27.5 29.6C18.7 38.5 17.8 55.1 27.5 65.1C30.8 68.5 34.5 71.2 39 72.6C39.7 72.7 40.5 73.3 40.7 73.9C43.3 81.3 48.1 87.2 53.5 93.2C49.8 94.2 46.6 94.3 43.1 93.7C39.2 93.2 35.4 92.7 31.8 91.4C16.9 85.8 7 75.5 2.2 60.4C0.8 56.1 0 51.7 0.1 47.2C0.6 35 4.6 24.1 13.3 15.1C17.7 10.5 22.8 6.9 28.9 4.2"/><path fill="#fff" d="M322.3 50.7C327.3 55.9 332 60.9 336.6 65.9C337.6 67 338.6 68 339.5 69.1C340.5 70.4 340.6 71.8 339.7 72.7C338.8 73.8 337.2 73.9 335.8 72.9C335.4 72.6 335 72.2 334.6 71.8C328.5 65.3 322.3 58.8 316.3 52.2C315.2 50.9 314.1 50.4 312.3 50.4C307.9 50.6 303.5 50.5 299 50.5C296.5 50.4 295.7 49.7 295.7 47.8C295.7 46.2 296.3 45.4 298 45.3C299.1 45.2 300.3 45.2 301.4 45.2C307.9 45.2 314.4 45.3 321 45.2C322.9 45.1 324.9 44.6 326.8 44C328.8 43.3 329.9 41.6 329.9 39.4C330 37.3 330 35.3 329.9 33.2C329.9 31 328.8 29.3 326.8 28.6C325.3 28 323.8 27.5 322.3 27.4C312.2 27.3 302.1 27.4 292.1 27.4C291.8 27.4 291.5 27.5 290.9 27.7L290.9 68.6C290.9 69.5 291 70.4 290.9 71.3C290.6 73 289.6 73.8 287.9 73.7C286.3 73.6 285.5 72.9 285.3 71.3C285.2 70.6 285.2 69.9 285.2 69.3L285.2 26.6C285.2 26 285.2 25.3 285.3 24.6C285.5 23 286.2 22.3 287.8 22.1C288.4 22.1 288.9 22.1 289.5 22.1C300.3 22.1 311.2 22.1 322 22.1C325.5 22.1 328.6 23 331.3 25C334 27.1 335.5 29.8 335.6 33.2C335.6 35 335.6 36.7 335.6 38.5C335.5 44.4 332.2 48.5 326.5 49.9C325.2 50.1 323.9 50.3 322.3 50.7M415 68.3C418.2 68.3 421.4 68.4 424.6 68.2C428.3 68.1 430 66.2 430.1 62.6C430.1 58.5 430.1 54.5 430.1 50.4C430 47 428.2 45.1 424.7 45C418.3 44.9 411.9 44.9 405.5 45C401.8 45.1 400.1 46.9 400 50.6C400 54.5 400.2 58.3 400 62.2C399.7 66.4 402.6 68.3 406 68.3C409 68.2 412 68.3 415 68.3M400 40.2C403.1 40.1 405.9 39.9 408.8 39.8C414.2 39.8 419.6 39.8 425 39.8C427.7 39.8 430 40.7 432.1 42.3C434.3 44.1 435.6 46.4 435.6 49.1C435.8 54.3 435.8 59.4 435.4 64.6C435 69.6 431.1 73.4 426 73.5C418.7 73.7 411.4 73.6 404.1 73.5C402.7 73.5 401.3 72.9 399.6 72.5C399.5 72.5 399.1 73 398.6 73.2C396.1 74.3 394.5 73.3 394.3 70.6C394.2 69.9 394.3 69.3 394.3 68.6L394.3 27C394.3 26.1 394.2 25.3 394.3 24.4C394.6 22.8 395.4 22 397 22C398.7 21.9 399.7 22.7 399.9 24.4C400.1 25.4 400 26.4 400 27.4C400 31.7 400 36.1 400 40.2M364.9 68.4C368.2 68.4 371.5 68.5 374.8 68.3C378.4 68.2 380.2 66.4 380.2 63C380.3 58.8 380.3 54.5 380.2 50.2C380.2 46.9 378.5 45.1 375.1 45C368.5 44.9 361.8 44.9 355.2 45C351.9 45.1 350.2 47 350.2 50.3C350.2 54.5 350.2 58.6 350.2 62.8C350.3 66.4 352 68.2 355.7 68.3C358.7 68.4 361.8 68.4 364.9 68.4M365.2 39.8C368.6 39.8 371.9 39.8 375.2 39.8C381.7 39.9 385.8 44.2 385.8 50.7C385.9 54.7 385.9 58.6 385.8 62.6C385.8 69.1 381.7 73.5 375.2 73.6C368.5 73.6 361.7 73.7 355 73.6C348.7 73.4 344.5 69.1 344.4 62.8C344.4 58.6 344.4 54.4 344.4 50.2C344.5 44.3 348.7 40 354.6 39.9C358.1 39.7 361.7 39.8 365.2 39.8M465 68.4C468.2 68.4 471.4 68.4 474.6 68.3C478.1 68.2 479.9 66.4 479.9 63C480 58.8 480 54.6 479.9 50.5C479.9 46.9 478.2 45.1 474.7 45C468.2 44.9 461.7 45 455.2 45C452.1 44.9 449.7 47.4 449.8 50.4C450.1 54.5 449.9 58.5 449.9 62.6C449.9 66.6 451.6 68.3 455.7 68.4C458.8 68.4 462 68.4 465 68.4M465.1 39.8C468.4 39.8 471.7 39.8 475 39.8C481.4 39.9 485.5 44.1 485.6 50.4C485.6 54.6 485.6 58.8 485.6 63C485.5 69 481.3 73.4 475.2 73.5C468.3 73.6 461.5 73.6 454.6 73.6C450 73.6 444 69.9 444.1 63C444.2 58.7 444.1 54.5 444.2 50.1C444.3 44.3 448.4 40 454.4 39.8C458 39.7 461.5 39.8 465.1 39.8M595 73.6L581.4 73.6C579 73.5 577.9 72.7 577.9 71C577.9 69.3 579 68.4 581.4 68.4C589.7 68.4 598 68.4 606.3 68.4C607.4 68.4 608.6 68.5 609.6 68.3C611.8 67.9 613.6 66 613.6 64C613.7 62.1 612.1 60.1 609.9 59.6C608.6 59.3 607.3 59.2 605.9 59.2C600.1 59.1 594.2 59.1 588.3 59.1C584.9 59.1 582.1 57.7 580 55.1C577.1 51.7 577.2 47.1 580.2 43.7C582.3 41.3 585 39.9 588.3 39.9L607.9 39.9C609.1 39.9 610.4 39.8 611 41.3C611.6 43 610.8 44.6 608.9 45C608 45.1 607.1 45 606.2 45L590 45C588.5 45 586.9 45 585.6 46.1C584.2 47.2 583.4 48.5 583.8 50.4C584.1 52.2 585.3 53.3 587 53.8C588.2 54.1 589.5 54.1 590.6 54.1C596.2 54.2 601.7 54.1 607.3 54.1C609.7 54.1 612.1 54.5 614.3 55.7C617.6 57.6 619.6 60.6 619.4 64.4C619.1 68.6 616.5 71.4 612.6 72.9C611.2 73.4 609.6 73.6 608 73.6C603.6 73.6 599.3 73.6 595 73.6M556.8 73.6C552.4 73.6 548.1 73.6 543.8 73.6C541.7 73.6 539.6 73.2 537.8 72.1C534.7 70.2 532.7 67.5 532.7 63.7C532.6 58.9 532.5 54.1 532.7 49.2C532.9 44.4 536.9 40.1 541.8 39.9C549 39.6 556.2 39.8 563.3 39.8C565.2 39.8 565.8 40.6 565.9 42.2C565.9 43.7 565.2 44.6 563.6 44.9C562.8 45 562 44.9 561.3 44.9L545.7 44.9C544.7 44.9 543.7 44.9 542.7 45.1C540.1 45.4 538.4 47.1 538.4 49.6C538.3 54.2 538.3 58.8 538.4 63.5C538.4 66.2 540.1 67.9 542.8 68.2C543.8 68.3 544.8 68.3 545.8 68.3L569.4 68.3C570.4 68.3 571.3 68.4 572.3 68.6C573.5 68.9 574.1 69.9 574 71.1C573.9 72.2 573.3 73.3 572 73.5C571.2 73.6 570.4 73.6 569.6 73.6C565.4 73.6 561.1 73.6 556.8 73.6M501.3 39.8C504.1 39.8 506.3 39.8 508.5 39.8C510.4 39.8 511.1 40.6 511.2 42C511.3 43.7 510.5 44.8 508.7 44.9C506.4 45 504.1 44.9 501.6 44.9C501.5 46 501.4 46.8 501.4 47.7L501.4 68.8C501.4 69.6 501.4 70.4 501.3 71.1C501.1 72.8 500.5 73.5 498.8 73.5C497.1 73.6 496.1 72.8 495.9 71.1C495.8 70.3 495.9 69.4 495.9 68.5L495.9 45.5C494.5 44.9 493.1 44.6 491.9 43.8C491.6 43.6 491.4 42.7 491.4 42C491.5 40.4 492.4 39.9 495.9 39.6C495.9 37.3 495.8 34.9 495.9 32.5C495.9 30.4 496.8 29.7 498.8 29.8C500.5 29.9 501.2 30.4 501.3 32.2C501.4 34.6 501.3 37.1 501.3 39.8M523.2 56.8C523.2 61.2 523.2 65.6 523.2 70C523.2 70.8 523.1 71.8 522.6 72.5C521.9 73.7 520.6 73.7 519.4 73.5C518.3 73.2 517.8 72.4 517.7 71.3C517.7 69.9 517.7 68.6 517.7 67.3L517.7 44.5C517.7 43.6 517.6 42.7 517.8 41.8C517.9 40.3 518.7 39.8 520.2 39.8C521.6 39.7 522.6 40.2 523 41.6C523.2 42.3 523.2 43.1 523.2 43.8ZM523.9 32C523.9 34.2 522.6 35.3 520.3 35.2C518 35.2 516.7 33.8 516.7 31.8C516.8 29.6 518.1 28.5 520.5 28.5C522.8 28.6 523.9 29.7 523.9 32"/></g></svg><p><strong class="name" id="unit" role="heading" aria-level="1">WQ Caster</strong><span id="device"></span></p></div></header>
 <div class="note" id="offline" role="status" hidden>Not connected. Wi-Fi turns off during a cast and comes back at the surface.</div>
 <div class="note" id="warning" role="status" hidden></div>
 <main>
@@ -102,6 +146,8 @@ form > .actions { margin-top:18px; } #saved:empty, #reapplied:empty, #got:empty 
 <section>
   <h2>Settings</h2>
   <form id="form">
+    <label>Unit name <input id="name" maxlength="24" autocomplete="off"><small>Shown here, on the caster's screen and in each cast.</small></label>
+    <label>Page theme <select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
     <label>Water type
       <select id="water"><option value="salt">Salt (1029 kg/m³)</option><option value="fresh">Fresh (997 kg/m³)</option><option value="custom">Custom density</option></select>
       <small>Used for casts from now on.</small></label>
@@ -125,8 +171,10 @@ form > .actions { margin-top:18px; } #saved:empty, #reapplied:empty, #got:empty 
     <p class="soft">The clock is set from your device each time this page opens. Casts that already have a time keep it. If those times are wrong, replace them for every cast since power-on:</p>
     <button id="reapply">Replace cast times</button> <p id="reapplied" class="soft" role="status"></p>
   </details>
+  <details><summary>First-time setup</summary><p class="soft">Go through the unit name, water type and theme again.</p><button id="again">Run setup</button></details>
 </section>
 </main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const api = '/api/v1';
@@ -162,7 +210,8 @@ const deg = c => c === null ? null : imperial ? c * 1.8 + 32 : c;
 const dist = m => m === null ? null : imperial ? m * 3.28084 : m;
 
 function paint(s) {
-  $('device').textContent = s.ssid;
+  $('device').textContent = $('setupDevice').textContent = s.ssid;
+  $('unit').textContent = document.title = s.unit_name || 'WQ Caster';
   $('ssid').placeholder = 'WQ-Caster-' + s.device;
   $('temp').textContent = show(deg(s.temp_c), 2);
   $('depth').textContent = show(dist(s.depth_m), 2).replace(/^-(0\.00)$/, '$1');
@@ -180,6 +229,7 @@ function paint(s) {
 async function poll() {
   try {
     paint(await call('/status'));
+    if (!config) start(await call('/config'));
     if (misses > 2) { synced = false; await syncTime(); loadCasts(); }
     misses = 0;
   } catch (e) { misses++; }
@@ -437,6 +487,9 @@ async function loadCasts() {
 const castFields = ['start_depth_m', 'start_samples', 'end_depth_m', 'end_hold_s', 'fallback_depth_m', 'fallback_hold_s', 'preroll_s'];
 function fillForm(c) {
   config = c;
+  setTheme(c.page.theme);
+  $('name').value = c.unit.name;
+  $('theme').value = c.page.theme;
   imperial = c.display.units === 'imperial';
   $('water').value = c.water.type;
   $('density').value = c.water.custom_density || '';
@@ -454,6 +507,7 @@ $('form').onsubmit = async e => {
   const number = id => $(id).value === '' ? null : Number($(id).value);
   const renamed = $('ssid').value.trim() !== config.wifi.ssid;
   const next = {
+    unit: { name: $('name').value.trim() }, page: { theme: $('theme').value },
     water: { type: $('water').value, custom_density: number('density') },
     pressure_sensor: $('sensor').value, wifi: { ssid: $('ssid').value.trim() },
     cast: Object.fromEntries(castFields.map(f => [f, number(f)])),
@@ -464,6 +518,82 @@ $('form').onsubmit = async e => {
     loadCasts();
   } catch (err) { $('saved').textContent = 'Not saved: ' + err.message; }
 };
+// The caster keeps the theme. The browser's copy only avoids a flash of dark while loading.
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.theme = theme; } catch (e) {}
+}
+
+// ---- First-time setup ----
+
+const steps = [...document.querySelectorAll('[data-step]')];
+const chosen = name => document.querySelector(`[name=${name}]:checked`).value;
+let step_ = 0;
+function openSetup() {
+  $('setupName').value = config.unit.name;
+  document.querySelector(`[name=setupWater][value=${config.water.type}]`).checked = true;
+  document.querySelector(`[name=setupTheme][value=${config.page.theme}]`).checked = true;
+  $('setupDensity').value = config.water.custom_density || '';
+  $('setupDensityRow').hidden = config.water.type !== 'custom';
+  $('setup').hidden = false;
+  $('app').inert = true;
+  document.body.style.overflow = 'hidden';
+  showStep(0);
+}
+function closeSetup() {
+  $('setup').hidden = true;
+  $('app').inert = false;
+  document.body.style.overflow = '';
+  setTheme(config.page.theme);
+}
+function showStep(n) {
+  step_ = n;
+  steps.forEach((s, i) => { s.hidden = i !== n; });
+  document.querySelectorAll('.steps i').forEach((dot, i) => dot.classList.toggle('on', i <= n));
+  $('stepCount').textContent = 'Step ' + (n + 1) + ' of ' + steps.length;
+  $('stepTitle').textContent = steps[n].dataset.step;
+  $('setupBack').textContent = n ? 'Back' : config.unit.setup_done ? 'Cancel' : 'Skip for now';
+  $('setupNext').textContent = n < steps.length - 1 ? 'Next' : 'Finish';
+  $('setupProblem').textContent = '';
+  $('stepTitle').focus();
+}
+function stepProblem() {
+  if (step_ === 0) {
+    const name = $('setupName').value.trim();
+    if (!name) return 'Enter a name for this caster.';
+    if (/[^ -~]/.test(name)) return "Use plain letters, numbers and symbols. The caster's screen can't show others.";
+  }
+  if (step_ === 1 && chosen('setupWater') === 'custom') {
+    const d = Number($('setupDensity').value);
+    if (!(d >= 900 && d <= 1300)) return 'Enter a density from 900 to 1300 kg/m³.';
+  }
+  return '';
+}
+document.querySelectorAll('[name=setupWater]').forEach(r => r.onchange = () => { $('setupDensityRow').hidden = chosen('setupWater') !== 'custom'; });
+document.querySelectorAll('[name=setupTheme]').forEach(r => r.onchange = () => { document.documentElement.dataset.theme = chosen('setupTheme'); });
+$('setupBack').onclick = () => { if (step_) showStep(step_ - 1); else closeSetup(); };
+$('setupForm').oninput = () => { $('setupProblem').textContent = ''; };
+$('setupForm').onsubmit = async e => {
+  e.preventDefault();
+  const problem = stepProblem();
+  $('setupProblem').textContent = problem;
+  if (problem) return;
+  if (step_ < steps.length - 1) return showStep(step_ + 1);
+  const next = { unit: { name: $('setupName').value.trim(), setup_done: true }, water: { type: chosen('setupWater') }, page: { theme: chosen('setupTheme') } };
+  if (next.water.type === 'custom') next.water.custom_density = Number($('setupDensity').value);
+  $('setupNext').disabled = true;
+  try {
+    fillForm(await call('/config', 'PUT', next));
+    closeSetup();
+  } catch (err) { $('setupProblem').textContent = 'Not saved: ' + (err instanceof TypeError ? 'the connection dropped. Try again.' : err.message); }
+  $('setupNext').disabled = false;
+};
+$('again').onclick = openSetup;
+function start(c) {
+  fillForm(c);
+  if (!c.unit.setup_done) openSetup();
+}
+
 $('refresh').onclick = loadCasts;
 $('reapply').onclick = async () => {
   try {
@@ -474,7 +604,7 @@ $('reapply').onclick = async () => {
 };
 
 (async () => {
-  try { fillForm(await call('/config')); } catch (e) {}
+  try { start(await call('/config')); } catch (e) {}
   try { await syncTime(); } catch (e) { alertRow('Clock not set: ' + e.message); }
   loadCasts();
   poll();

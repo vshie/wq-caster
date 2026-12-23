@@ -97,6 +97,21 @@ static void config() {
   CHECK(parsed(bad)["message"] == "display.brightness is not valid");
 }
 
+static void unitName() {
+  FakeHost h;
+  h.fixedMs = 1000000;
+  const char* body = R"({"unit":{"name":"Reef #1, east","setup_done":true},"page":{"theme":"light"}})";
+  const JsonDocument c = parsed(call(h, "PUT", "/config", body));
+  CHECK(c["unit"]["name"] == "Reef #1, east" && c["unit"]["setup_done"] == true && c["page"]["theme"] == "light");
+  CHECK(parsed(call(h, "GET", "/info"))["unit_name"] == "Reef #1, east");
+  CHECK(parsed(call(h, "GET", "/status"))["unit_name"] == "Reef #1, east");
+  h.addCast(2, 1, "now", 600000, 5);
+  const JsonDocument l = parsed(call(h, "GET", "/casts"));
+  const std::string id = l["casts"][0]["cast_id"];
+  CHECK(l["casts"][0]["unit_name"] == "Reef #1, east");
+  CHECK(l["casts"][0]["filename"] == "unsynced_t000600s_Reef-1-east_" + id + ".csv");
+}
+
 static void badRequests() {
   FakeHost h;
   CHECK(call(h, "GET", "/nothing").status == 404);
@@ -123,7 +138,7 @@ static void ranges() {
 }
 
 int main() {
-  timeAndCasts(); preparingDuringCast(); config(); badRequests(); ranges();
+  timeAndCasts(); preparingDuringCast(); config(); unitName(); badRequests(); ranges();
   std::printf(failures ? "%d checks failed\n" : "All API checks passed\n", failures);
   return failures != 0;
 }

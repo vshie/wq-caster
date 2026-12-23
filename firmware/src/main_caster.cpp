@@ -26,7 +26,7 @@
 
 namespace {
 
-constexpr char kFirmware[] = "0.2.0";
+constexpr char kFirmware[] = "0.3.0";
 constexpr uint32_t kPeriodMs = 1000 / core::kSampleHz;
 constexpr int kQueueLength = 400;  // over a minute, for a slow card or recovery
 constexpr uint32_t kRetryMs = 10000;
@@ -131,7 +131,12 @@ void loadConfig(core::CastStore& store) {
   if (core::readFile(path, json) || core::readFile(path + ".tmp", json)) {
     core::parseConfig(json, next, problems);
     for (const auto& p : problems) store.logEvent(bootMs(), g_boot, "config: " + p);
+    // Not after a problem, so that a mistake in the file can still be found and fixed.
+    if (core::claimConfig(next, g_config, g_device) && problems.empty()) {
+      core::replaceFile(path, core::writeConfig(next));
+    }
   } else {
+    next.device = g_device;
     core::replaceFile(path, core::writeConfig(next));
   }
   useConfig(next, !problems.empty());
@@ -147,6 +152,7 @@ void sampleTask(void*) {
   {
     Locked l;
     base.waterType = g_config.waterType;
+    base.unitName = g_config.unitName;
     g_configPending = false;
   }
   base.pressureSensor = probes::pressureName();
@@ -199,6 +205,7 @@ void sampleTask(void*) {
       if (g_configPending) {
         g_configPending = false;
         session->configure(castConfig(), g_config.waterType);
+        session->setUnitName(g_config.unitName);
       }
     }
     vTaskDelayUntil(&wake, pdMS_TO_TICKS(kPeriodMs));
@@ -368,6 +375,7 @@ class Host : public core::ApiHost {
     core::DeviceStatus s;
     Locked l;
     s.device = g_device;
+    s.unitName = g_config.unitName;
     s.firmware = kFirmware;
     s.ssid = networkName();
     s.warning = warningFor(g_shared);
@@ -399,7 +407,9 @@ class Host : public core::ApiHost {
     Locked l;
     return g_config;
   }
-  bool saveConfig(const core::Config& c) override {
+  bool saveConfig(const core::Config& wanted) override {
+    core::Config c = wanted;
+    c.device = g_device;
     StoreLocked card;
     if (!g_store || !core::replaceFile(std::string(sdcard::mountPoint()) + "/config.json",
                                        core::writeConfig(c))) {
@@ -431,10 +441,11 @@ void displayTask(void*) {
     bool imperial;
     int brightness, rotation;
     core::ClockState clock;
-    std::string ssid;
+    std::string ssid, unitName;
     {
       Locked l;
       s = g_shared;
+      unitName = g_config.unitName;
       water = waterName(g_config.waterType);
       imperial = g_config.imperial;
       brightness = g_config.brightness;
@@ -487,6 +498,7 @@ void displayTask(void*) {
         v.ssid = ssid;
         v.address = net::kAddress;
       }
+      v.name = unitName;
       v.water = water;
       v.battery = s.sample.power.external ? "External power"
                                           : std::to_string(s.sample.power.percent) + "% battery";

@@ -105,10 +105,12 @@ void drawSurface(uint16_t* fb, const SurfaceView& v) {
           kWhite);
   reading(fb, 204, fixed(v.imperial ? v.depthM * 3.28084f : v.depthM, 2), v.imperial ? "ft" : "m",
           kBlue);
-  centred(fb, kSmall, 308,
-          v.water + " water, " + (v.casts == 1 ? "1 cast" : std::to_string(v.casts) + " casts"),
-          kGrey);
-  if (v.warning.empty()) centred(fb, kSmall, 340, v.battery, kGrey);
+  const std::string casts = v.casts == 1 ? "1 cast" : std::to_string(v.casts) + " casts";
+  // With a name, the facts share one line.
+  if (v.name.empty()) centred(fb, kSmall, 308, v.water + " water, " + casts, kGrey);
+  else centred(fb, kSmall, 306, shorten(kSmall, v.name, 390), kWhite);
+  if (v.warning.empty())
+    centred(fb, kSmall, 340, v.name.empty() ? v.battery : shorten(kSmall, v.water + ", " + casts + ", " + v.battery, 384), kGrey);
   else centred(fb, kSmall, 340, v.warning, kYellow);
   if (!v.ssid.empty()) {
     centred(fb, kSmall, 376, shorten(kSmall, v.ssid, 310), kWhite);
