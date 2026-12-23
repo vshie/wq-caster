@@ -1,0 +1,5 @@
+* text=auto
+*.stp -text -diff
+*.step -text -diff
+*.stl binary
+*.bin binary
