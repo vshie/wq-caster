@@ -4,8 +4,10 @@
 namespace sdcard {
 
 // Mounts over 1-bit SDMMC, falling back to SPI.
+// Safe to call again after a failure.
 bool begin();
 const char* mode();
+const char* mountPoint();
 fs::FS& fs();
 uint64_t totalBytes();
 uint64_t usedBytes();

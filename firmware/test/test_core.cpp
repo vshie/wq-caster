@@ -1,4 +1,4 @@
-// Runs on a computer: g++ -std=c++17 -Ilib/core/src lib/core/src/core.cpp test/test_core.cpp -o /tmp/t && /tmp/t
+// Runs on a computer. Build: see README.md.
 #include <cmath>
 #include <cstdio>
 #include <vector>

@@ -2,6 +2,8 @@
 #pragma once
 #include <Arduino.h>
 
+#include "files.h"
+
 namespace probes {
 
 enum class Pressure { None, Bar30, Bar02, KellerLD };
@@ -15,7 +17,10 @@ struct Reading {
 
 // Uses the global `Wire`, which must already be started on the probe pins: the
 // Keller library cannot use any other bus.
-void begin();
+void begin(core::PressureChoice choice = core::PressureChoice::Auto);
+// Look again for a sensor that was missing. Return true once it is present.
+bool findPressure();
+bool findTemperature();
 Pressure pressureType();
 Temperature temperatureType();
 const char* pressureName();

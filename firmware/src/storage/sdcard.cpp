@@ -14,6 +14,13 @@ SPIClass g_bus(HSPI);  // SPI3. The display uses SPI2.
 }  // namespace
 
 bool begin() {
+  // Drop any old mount first, or a card that was pulled out still looks present.
+  if (g_spi) {
+    SD.end();
+    g_bus.end();
+  } else {
+    SD_MMC.end();
+  }
   g_spi = false;
   SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0);
   if (SD_MMC.begin("/sdcard", true)) return true;
@@ -24,6 +31,7 @@ bool begin() {
 }
 
 const char* mode() { return g_spi ? "SPI" : "SDMMC"; }
+const char* mountPoint() { return g_spi ? "/sd" : "/sdcard"; }
 fs::FS& fs() { return g_spi ? static_cast<fs::FS&>(SD) : static_cast<fs::FS&>(SD_MMC); }
 uint64_t totalBytes() { return g_spi ? SD.totalBytes() : SD_MMC.totalBytes(); }
 uint64_t usedBytes() { return g_spi ? SD.usedBytes() : SD_MMC.usedBytes(); }

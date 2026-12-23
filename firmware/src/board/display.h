@@ -6,17 +6,17 @@ namespace display {
 enum class Panel { SH8601, CO5300 };
 
 // Detects the panel, starts it and allocates a full-screen buffer in PSRAM.
-bool begin();
+// `rotationDeg` is 0, 90, 180 or 270.
+bool begin(int rotationDeg = 0);
 Panel panel();
 const char* panelName();
 uint8_t panelId();
 
-// Draw here, then call show().
+// Draw a complete frame into the canvas or its buffer, then call show().
 Arduino_Canvas& canvas();
+uint16_t* framebuffer();
 void show();
 
-// Fills the screen with the logo turned by `angle` radians, clockwise.
-void drawLogo(float angle);
 void setBrightness(uint8_t level);
 
 }  // namespace display

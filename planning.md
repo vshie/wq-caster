@@ -1,6 +1,6 @@
 # WQ Caster firmware plan
 
-Version 0.2, 2026-12-23. Status: Tony's decisions are in section 15. Bring-up firmware for milestone 1 is written and compiles, and is waiting for a run on the board. Nothing here has been tested on hardware.
+Version 0.3, 2026-12-23. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 5 is written, compiles and passes simulated tests, but has not run on the board. Clock sync, Wi-Fi, the web page and the API are not built yet.
 
 This is the build specification for the firmware. Items marked **[default]** are choices made while writing this plan and can be changed. Items marked **[bench]** must be checked on the real board before other work depends on them.
 
@@ -130,6 +130,8 @@ Log `battery_v`, `battery_pct` and `ext_power`. Leave `battery_v` and `battery_p
 
 `P0` is the air pressure at the surface. While at the surface and steady, track it as a slow median that ignores the most recent 10 s and moves no faster than 0.5 mbar per minute. **Freeze P0 for the whole cast** and store it with the cast. Slow tracking stops a gradual descent from being absorbed as weather.
 
+There is one fast rule. Air is the lowest pressure the unit can meet, so if pressure holds steady for 5 s at more than 5 mbar below P0, P0 was taken slightly underwater and is corrected at once.
+
 ### States
 
 | State | Display | Wi-Fi | Recording |
@@ -145,8 +147,8 @@ A fault never stops the state machine if pressure is working. It shows as a warn
 
 - **BOOT to SURFACE:** pressure sensor found and pressure is plausible for air.
 - **SURFACE to CASTING:** depth above 0.15 m for 3 readings in a row (0.6 s).
-- **CASTING to CLOSING, normal:** depth within ±0.05 m of zero for 10 s.
-- **CASTING to CLOSING, drift fallback:** depth within ±0.30 m of zero and varying by less than 0.01 m for 30 s. The sensor's zero can shift with temperature during a cast, so without this a cast might never end.
+- **CASTING to CLOSING, normal:** depth at or above 0.05 m for 10 s. Readings above the surface count too.
+- **CASTING to CLOSING, drift fallback:** depth at or above 0.30 m, with one-second averages varying by less than 0.01 m, for 30 s. The limit is 0.60 m if P0 is the standard value rather than a measured one. The sensor's zero can shift with temperature during a cast, so without this a cast might never end.
 - **CLOSING to SURFACE:** files flushed and closed. Then set P0 again from the last steady seconds, start Wi-Fi and resume tracking. Without this reset, leftover drift could start a false cast. If the fallback rule ended the cast, also flag the next cast `p0_uncertain`, because the unit may still be slightly underwater.
 
 Bar30XT has 9 mm steps, so its "varying by less than" limit should be 0.03 m.
@@ -176,6 +178,7 @@ Keep the last 5 s of samples in memory while at the surface. When a cast starts,
 /casts/<cast_id>/meta.json
 /casts/<cast_id>/data.csv
 /system/events.log
+/system/open_cast.txt   (only while a cast is being written)
 ```
 
 **One CSV file per cast.** At 5 Hz every sensor fits in the same row.
@@ -222,7 +225,7 @@ Schema version, cast ID, device, firmware version, boot number, start and end in
 - Require a FAT32 card of 32 GB or less.
 - Expect about 40 KB per minute, or 2.3 MB per hour.
 - Warn below 500 MB free. Never delete old casts to make room.
-- With no working card, show a clear warning on screen before the unit goes in the water.
+- With no working card, show a clear warning on screen before the unit goes in the water. If a cast starts anyway, show NOT RECORDING with the logo.
 
 ## 7. Configuration
 
@@ -306,7 +309,7 @@ Two screens, no touch. Black background, large text, readable through a housing 
 **Panel notes**
 - Read register 0xDA: 0x86 means SH8601, anything else is treated as CO5300, which needs a 6-pixel column offset.
 - Drawing areas must start on even pixels and end on odd ones.
-- Shift the picture slightly every minute and dim after 5 minutes at the surface, to limit burn-in.
+- Shift the picture slightly every minute and dim after 5 minutes at the surface, to limit burn-in. Movement brings the brightness back, because touch is sealed in.
 
 ## 10. Wi-Fi and web page
 
@@ -374,10 +377,10 @@ Errors return a status code and `{ "error": "code", "message": "plain text" }`. 
 wq-caster/
   src/board/     display, IMU, clock, battery (written)
   src/sensors/   Blue Robotics probes (written)
-  src/storage/   SD card (written), cast files, config, recovery
+  src/storage/   SD card (written)
   src/net/       access point, DNS, API
-  src/ui/        surface and casting screens
-  lib/core/      depth, time, cast detection: no Arduino code
+  lib/core/      cast detection, files, config, recovery (written)
+  lib/ui/        surface and casting screens (written)
   web/           page source, compressed into firmware
   test/          tests that run on a computer
 ```
@@ -388,7 +391,7 @@ The cast, time, depth and config code must not depend on Arduino, so it can be t
 
 ## 13. Build order
 
-Each milestone ends with something that can be shown working.
+Each milestone ends with something that can be shown working. Milestones 1 to 5 are written and wait for the board. Passing simulated tests does not complete them.
 
 | # | Milestone | Done when |
 |---|---|---|

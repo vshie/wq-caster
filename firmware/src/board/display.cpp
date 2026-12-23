@@ -1,8 +1,8 @@
 #include "display.h"
 
+#include <algorithm>
+
 #include "../pins.h"
-#include "core.h"
-#include "logo_data.h"
 
 namespace display {
 namespace {
@@ -14,6 +14,7 @@ Arduino_OLED* g_panel = nullptr;
 Arduino_Canvas* g_canvas = nullptr;
 Panel g_type = Panel::CO5300;
 uint8_t g_id = 0;
+int g_rotation = 0;
 
 void sendBits(uint8_t value) {
   for (int bit = 7; bit >= 0; --bit) {
@@ -57,9 +58,27 @@ uint8_t readPanelId() {
   return id;
 }
 
+// Turns the square image in place by quarter turns, clockwise.
+void turnBuffer(uint16_t* fb, int quarters) {
+  constexpr int n = kSize - 1;
+  if (quarters == 2) {
+    std::reverse(fb, fb + kSize * kSize);
+    return;
+  }
+  for (int y = 0; y < kSize / 2; ++y) {
+    for (int x = y; x < n - y; ++x) {
+      uint16_t &a = fb[y * kSize + x], &b = fb[x * kSize + n - y], &c = fb[(n - y) * kSize + n - x],
+               &d = fb[(n - x) * kSize + y];
+      const uint16_t t = a;
+      if (quarters == 1) { a = d; d = c; c = b; b = t; }
+      else { a = b; b = c; c = d; d = t; }
+    }
+  }
+}
+
 }  // namespace
 
-bool begin() {
+bool begin(int rotationDeg) {
   g_id = readPanelId();
   g_type = g_id == kSh8601Id ? Panel::SH8601 : Panel::CO5300;
 
@@ -72,6 +91,7 @@ bool begin() {
     g_panel = new Arduino_CO5300(bus, PIN_LCD_RST, 0, kSize, kSize, 6, 0, 0, 0);
   }
   g_canvas = new Arduino_Canvas(kSize, kSize, g_panel);
+  g_rotation = (rotationDeg / 90) & 3;
   if (!g_canvas->begin()) return false;
   if (!g_canvas->getFramebuffer()) return false;
   g_canvas->fillScreen(RGB565_BLACK);
@@ -84,15 +104,12 @@ Panel panel() { return g_type; }
 const char* panelName() { return g_type == Panel::SH8601 ? "SH8601" : "CO5300"; }
 uint8_t panelId() { return g_id; }
 Arduino_Canvas& canvas() { return *g_canvas; }
-void show() { g_canvas->flush(); }
-void setBrightness(uint8_t level) { g_panel->setBrightness(level); }
+uint16_t* framebuffer() { return g_canvas->getFramebuffer(); }
 
-void drawLogo(float angle) {
-  constexpr int margin = (kSize - kLogoSize) / 2;
-  uint16_t* fb = g_canvas->getFramebuffer();
-  g_canvas->fillScreen(RGB565_BLACK);
-  core::drawRotated(kLogoAlpha, kLogoSize, angle, fb + margin * kSize + margin, kSize, kLogoR,
-                    kLogoG, kLogoB);
+void show() {
+  if (g_rotation) turnBuffer(g_canvas->getFramebuffer(), g_rotation);
+  g_canvas->flush();
 }
+void setBrightness(uint8_t level) { g_panel->setBrightness(level); }
 
 }  // namespace display

@@ -3,15 +3,15 @@
 // Tests every part of the board once, then samples all sensors at 5 Hz. Results
 // appear on the screen, on USB serial and in /bringup on the SD card.
 #include <Arduino.h>
-#include <Wire.h>
 #include <esp_system.h>
 
 #include <vector>
 
+#include "board/buses.h"
 #include "board/display.h"
 #include "board/onboard.h"
 #include "core.h"
-#include "pins.h"
+#include "screens.h"
 #include "sensors/probes.h"
 #include "storage/sdcard.h"
 
@@ -32,11 +32,10 @@ struct Row {
 
 struct Findings {
   bool display = false, imu = false, clock = false, clockTicks = false, sd = false;
-  bool probesOnMainBus = false;
   bool clockKeptTime = false;
   float sdSpeed = 0;
   uint32_t sdWorstMs = 0;
-  std::vector<uint8_t> probeBus, mainBus;
+  buses::Scan bus;
 };
 
 struct Counters {
@@ -56,23 +55,6 @@ float g_fps = 0;
 float g_surface = NAN;
 bool g_sdLogging = false;
 
-TwoWire& mainBus() { return g_found.probesOnMainBus ? Wire : Wire1; }
-
-std::vector<uint8_t> scan(TwoWire& bus) {
-  std::vector<uint8_t> found;
-  for (uint8_t a = 0x08; a < 0x78; ++a) {
-    bus.beginTransmission(a);
-    if (bus.endTransmission() == 0) found.push_back(a);
-  }
-  return found;
-}
-
-bool hasProbe(const std::vector<uint8_t>& addrs) {
-  for (uint8_t a : addrs)
-    if (a == 0x40 || a == 0x48 || a == 0x76 || a == 0x77) return true;
-  return false;
-}
-
 String hexList(const std::vector<uint8_t>& addrs) {
   if (addrs.empty()) return "nothing found";
   String s;
@@ -84,26 +66,8 @@ String hexList(const std::vector<uint8_t>& addrs) {
   return s;
 }
 
-void startBuses() {
-  Wire.begin(PIN_PROBE_SDA, PIN_PROBE_SCL, 100000);
-  Wire1.begin(PIN_ONBOARD_SDA, PIN_ONBOARD_SCL, 400000);
-  Wire.setTimeOut(20);
-  Wire1.setTimeOut(20);
-  g_found.probeBus = scan(Wire);
-  g_found.mainBus = scan(Wire1);
-  if (!hasProbe(g_found.probeBus) && hasProbe(g_found.mainBus)) {
-    // Sensors are plugged into the I2C socket. The Keller library needs them on
-    // `Wire`, so move `Wire` to the main bus and share it with the IMU and clock.
-    g_found.probesOnMainBus = true;
-    Wire.end();
-    Wire1.end();
-    Wire.begin(PIN_ONBOARD_SDA, PIN_ONBOARD_SCL, 100000);
-    Wire.setTimeOut(20);
-  }
-}
-
 void checkClock() {
-  g_found.clock = g_clock.begin(mainBus());
+  g_found.clock = g_clock.begin(buses::onboard());
   core::RtcTime before{}, after{};
   if (!g_found.clock || !g_clock.read(before)) return;
   g_found.clockKeptTime = !before.stopped;
@@ -165,9 +129,9 @@ String report() {
   if (g_found.clock && g_clock.read(now)) {
     s += "      Clock value    " + String(static_cast<long long>(now.epoch)) + " s (Unix)\n";
   }
-  s += "\nI2C on UART socket: " + hexList(g_found.probeBus);
-  s += "\nI2C on main board:  " + hexList(g_found.mainBus);
-  if (g_found.probesOnMainBus) s += "\nSensors are on the I2C socket, sharing the main board's bus.";
+  s += "\nI2C on UART socket: " + hexList(g_found.bus.probe);
+  s += "\nI2C on main board:  " + hexList(g_found.bus.onboard);
+  if (g_found.bus.shared) s += "\nSensors are on the I2C socket, sharing the main board's bus.";
   len = snprintf(b, sizeof(b),
                  "\n\n5 Hz sampling: %lu rows, %.3f Hz, %lu missed, worst timing error %.1f ms\n"
                  "Failed reads: pressure %lu, temperature %lu, IMU %lu. Rows not saved: %lu\n\n"
@@ -295,7 +259,7 @@ void displayTask(void*) {
     const uint32_t start = millis();
     uint32_t frames = 0;
     while (millis() - start < kScreenMs) {
-      display::drawLogo((millis() - start) / 4000.0f * TWO_PI);
+      ui::drawCasting(display::framebuffer(), (millis() - start) / 4000.0f * TWO_PI, "", false);
       display::show();
       ++frames;
       vTaskDelay(1);
@@ -336,11 +300,11 @@ void setup() {
 
   g_found.display = display::begin();
   if (g_found.display) {
-    display::drawLogo(0);  // something to look at while the tests run
+    ui::drawCasting(display::framebuffer(), 0, "", false);  // something to look at while the tests run
     display::show();
   }
-  startBuses();
-  g_found.imu = g_imu.begin(mainBus());
+  g_found.bus = buses::begin();
+  g_found.imu = g_imu.begin(buses::onboard());
   checkClock();
   probes::begin();
 

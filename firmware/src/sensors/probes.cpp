@@ -17,6 +17,7 @@ TMP119 g_tmp119(kAddrTmp119, &Wire);
 TSYS01 g_tsys01(&Wire);
 Pressure g_pressure = Pressure::None;
 Temperature g_temperature = Temperature::None;
+core::PressureChoice g_choice = core::PressureChoice::Auto;
 
 bool answers(uint8_t addr) {
   Wire.beginTransmission(addr);
@@ -25,17 +26,23 @@ bool answers(uint8_t addr) {
 
 }  // namespace
 
-void begin() {
+bool findPressure() {
+  using core::PressureChoice;
   g_pressure = Pressure::None;
-  g_temperature = Temperature::None;
-
-  if (answers(kAddrMs5837) && g_bar30.init(Wire)) {
+  if (g_choice != PressureChoice::BarXT && answers(kAddrMs5837) && g_bar30.init(Wire)) {
+    if (g_choice == PressureChoice::Bar30) g_bar30.setModel(MS5837::MS5837_30BA);
+    if (g_choice == PressureChoice::Bar02) g_bar30.setModel(MS5837::MS5837_02BA);
     g_pressure = g_bar30.getModel() == MS5837::MS5837_02BA ? Pressure::Bar02 : Pressure::Bar30;
-  } else if (answers(kAddrKeller)) {
+  } else if ((g_choice == PressureChoice::Auto || g_choice == PressureChoice::BarXT) &&
+             answers(kAddrKeller)) {
     g_keller.init();
     if (g_keller.isInitialized()) g_pressure = Pressure::KellerLD;
   }
+  return g_pressure != Pressure::None;
+}
 
+bool findTemperature() {
+  g_temperature = Temperature::None;
   if (answers(kAddrTmp119) && g_tmp119.init()) {
     // 8 readings averaged every 125 ms: a fresh, quieter value for each 200 ms row.
     g_tmp119.setAveraging(TMP119_AVERAGE_8X);
@@ -43,6 +50,13 @@ void begin() {
   } else if (answers(kAddrTsys01) && g_tsys01.init()) {
     g_temperature = Temperature::CelsiusR1R2;
   }
+  return g_temperature != Temperature::None;
+}
+
+void begin(core::PressureChoice choice) {
+  g_choice = choice;
+  findPressure();
+  findTemperature();
 }
 
 Pressure pressureType() { return g_pressure; }
