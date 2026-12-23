@@ -12,18 +12,54 @@ The outside follows Waveshare's drawing to about 0.2 mm and has not been checked
 
 ![Cutaway and front views](enclosure/preview.png)
 
-`wq-caster-2in-enclosure-106277-150.step` holds the 150 mm aluminum tube, O-ring flange, clear acrylic end cap, 4-hole end cap and the cased display, as named parts. O-rings, locking cords and screws are not included. The display floats: nothing holds it yet.
+`wq-caster-2in-enclosure-106277-150.step` holds the 150 mm aluminum tube, O-ring flange, clear acrylic end cap, 4-hole end cap, cased display and carrier board, as named parts. O-rings, locking cords and screws are not included. The display and carrier board float: nothing holds them to the enclosure yet. They are turned 45° so the carrier board's M3 holes line up with the 4-hole cap's.
 
 - **The display cannot sit against the acrylic.** The case is 48 mm across. The flange behind the acrylic opens to 46 mm at most, and to 38 mm at its front lip. The display therefore sits 0.5 mm behind the flange, with its glass 22 mm from the acrylic. The whole 36.75 mm view area shows from straight on, and part of it is hidden from an angle.
 - **Side clearance is small.** The buttons reach 24.55 mm from center, inside a 25 mm tube radius. Blue Robotics lists the aluminum tube bore as 50.0 ± 0.5 mm and the acrylic one as 49.5 ± 1.5 mm, so the smallest acrylic tubes would not fit the display.
 - **No room for side plugs.** With about 1 mm between case and tube, the USB-C and SH1.0 sockets cannot take a cable inside the tube. The rear headers can.
-- **Space behind the display:** 106 mm to the 4-hole cap's inner end with the 150 mm tube, 56 mm with the 100 mm one.
+- **Space behind the display:** 100 mm from the carrier board's connectors to the 4-hole cap's inner end with the 150 mm tube, 50 mm with the 100 mm one.
 
 To change the tube, run this from `hardware/` (needs `pip install cadquery`):
 
 `python enclosure/build_enclosure.py <output dir> --tube 106277-100`
 
 Tubes are `106277-100`, `-150`, `-300` (aluminum) and `100230-101`, `-151`, `-301` (acrylic). `--display as-asked` puts the display against the acrylic, overlapping the flange, to show the clash.
+
+## `carrier-board/`: board behind the display, made for this project
+
+![Rear, front and lined-up views](carrier-board/preview.png)
+
+`carrier-board.step` is a 3D model of a 48 mm round, 1.6 mm thick board that plugs into both rear headers. It is a mechanical model, **not a routed PCB**: there is no schematic, layout or Gerber file yet. It shares the case model's axes, so the two line up when opened together.
+
+Positions below are from the center, looking at the rear with the USB-C port at the bottom: right, then up.
+
+| Feature | Position (mm) | Notes |
+|---|---|---|
+| J1, J3: male 2x7, 1.27 mm pitch | J1 at -16.25, 0; J3 at +16.25, 0 | Rows run up and down, 1.27 mm apart. Pins stand 4 mm off the board and go 2.35 mm into the sockets |
+| 4 holes, 2.4 mm | ±15.75, ±11.55 | Match the case's rear screws. Longer screws hold the board to the display |
+| 4 holes, 3.2 mm | 0, ±21.5 and ±21.5, 0 | Match the M3 holes in the 4-hole end cap (43 mm circle), for standoffs |
+| 4 JST-GH, 4-pin, top entry (BM04B-GHS-TBT) | ±6.5, ±5.6 | Plugs go in from the rear |
+| 2 resistors, 4.7 kΩ | ±1.6, 0 | Pull-ups for the sensor bus |
+
+Intended wiring, matching the firmware's sensor bus. All four connectors share it:
+
+| JST-GH pin | Signal | J3 pin | J3 position |
+|---|---|---|---|
+| 1 | 3.3 V | 1, 13 | outer row, bottom and top |
+| 2 | SCL, GPIO43 (marked TXD) | 11 | outer row, 2nd from top |
+| 3 | SDA, GPIO44 (marked RXD) | 9 | outer row, 3rd from top |
+| 4 | GND | 7 | outer row, middle |
+
+Before ordering a board:
+
+- **Measure the case.** The header plastic has under 0.1 mm of side clearance in the case's openings, which were traced from a drawing. The screw thread (M2 assumed) and depth are also estimates.
+- **M3 screw heads do not fit on the front.** The board lies flat on the metal case, so use threaded standoffs soldered or pressed in from the rear.
+- **Keep the front bare and insulated**, because it touches the metal case.
+- **There is no battery connector.** The board covers the battery pins (J1 pin 2 BAT, pin 6 GND), so the battery needs a way through it.
+
+To rebuild, run `python carrier-board/build_carrier.py carrier-board` from `hardware/`, then the enclosure script.
+
+The connector and pin header models in `kicad-models/` come from the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D), under [CC-BY-SA 4.0 with an exception for use in designs](https://www.kicad.org/libraries/license/), not MIT.
 
 ## `blue-robotics/`: Blue Robotics' own files, unmodified
 

@@ -1,4 +1,4 @@
-"""Cased Waveshare display in a Blue Robotics 2" enclosure. Units mm.
+"""Cased Waveshare display and carrier board in a Blue Robotics 2" enclosure. Units mm.
 Axes: Z is the tube axis, Z=0 is the tube's rear end, +Z towards the clear end cap.
 Usage, from hardware/: python enclosure/build_enclosure.py <output dir> [--tube 106277-150] [--display fits|as-asked]"""
 import argparse, math, os
@@ -36,18 +36,22 @@ z_acrylic = z_flange + FLANGE
 window = load(br, 'WTE2-P-END-CAP-R2.STEP').rotate(V(), V(0, 0, 1), 30).translate(V(0, 0, z_acrylic))
 rear = load(br, 'BR-102922-004_RevB.step').rotate(V(), V(0, 1, 0), 180).translate(V(0, 0, PISTON))
 z_front = z_acrylic if a.display == 'as-asked' else z_flange - GAP
-display_loc = L(V(0, 0, z_front - DISPLAY))
+# turned 45 deg so the carrier board's tube mounts line up with the rear cap's M3 holes
+display_loc = L(V(0, 0, z_front - DISPLAY), V(0, 0, 1), 45)
+carrier = load(here, '..', 'carrier-board', 'carrier-board.step').moved(display_loc)
 envelope = load(case, 'waveshare-1.43-B-envelope.step').moved(display_loc)
 
-parts = {'tube': tube, 'flange': flange, 'clear_end_cap': window, 'rear_cap_4xM10': rear, 'display': envelope}
+parts = {'tube': tube, 'flange': flange, 'clear_end_cap': window, 'rear_cap_4xM10': rear, 'display': envelope, 'carrier': carrier}
 names = list(parts)
 for i, m in enumerate(names):
     for n in names[i + 1:]:
         p, q = parts[m].BoundingBox(), parts[n].BoundingBox()
+        if (m, n) == ('display', 'carrier'):
+            continue    # the envelope has no header openings; build_carrier.py checks this pair
         if p.zmax > q.zmin and q.zmax > p.zmin:
             print(f'overlap {m} / {n}: {parts[m].intersect(parts[n]).Volume():.2f} mm3')
 print(f'tube length {LEN:.1f}, display glass to acrylic {z_acrylic - z_front:.1f}, '
-      f'free length behind display {z_front - DISPLAY - PISTON:.1f}, '
+      f'free length behind carrier board {carrier.BoundingBox().zmin - PISTON:.1f}, '
       f'overall length {z_acrylic + 6.35 + FLANGE - PISTON:.2f}')
 r = max(math.hypot(v.X, v.Y) for v in envelope.Vertices())
 print(f'display reaches radius {r:.2f}')
@@ -60,6 +64,8 @@ asm.add(window, name='clear_end_cap_BR-100094', color=clear)
 asm.add(rear, name='rear_cap_4xM10_BR-100276-004', color=cq.Color(.15, .16, .18))
 display = cq.Assembly.importStep(os.path.join(case, 'waveshare-1.43-B-case.step'))
 asm.add(display, name='display_waveshare_1.43-B', loc=display_loc)
+board = cq.Assembly.importStep(os.path.join(here, '..', 'carrier-board', 'carrier-board.step'))
+asm.add(board, name='carrier_board', loc=display_loc)
 suffix = '' if a.display == 'fits' else '-display-as-asked'
 path = os.path.join(a.out, f'wq-caster-2in-enclosure-{a.tube}{suffix}.step')
 asm.export(path, write_pcurves=False)
