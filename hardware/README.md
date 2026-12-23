@@ -13,4 +13,4 @@ The outside follows Waveshare's drawing to about 0.2 mm and has not been checked
 - `ESP32-S3-Touch-AMOLED-1_43.stp`: bare board, without the case
 - `ESP32-S3-Touch-AMOLED-1.43-B.pdf`: dimensioned drawing of the cased version
 
-Source: [Waveshare wiki](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.43). These belong to Waveshare. Check their terms before redistributing them.
+Source: [Waveshare wiki](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.43). These belong to Waveshare. **The MIT license in this repo does not cover them, or the Waveshare parts inside `waveshare-1.43-B-case.step`.** Check Waveshare's terms before redistributing them.
