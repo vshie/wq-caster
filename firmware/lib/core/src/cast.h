@@ -105,11 +105,15 @@ struct Record {
 struct CastInfo {
   std::string id, device, firmware, pressureSensor, tempSensor, waterType;
   uint32_t boot = 0;
+  // Random per power-up. Unlike the counter it cannot repeat if flash is erased,
+  // so it decides which casts a clock sync applies to.
+  std::string bootToken;
   std::string state = "open";  // open, closed or recovered
   int64_t startMs = 0, endMs = 0;
   bool utcKnown = false;
   int64_t utcOffsetMs = 0;  // UTC milliseconds minus time since boot
   std::string timeSource;
+  bool csvHasUtc = false;   // time_utc is filled in the CSV as well
   float density = kDensitySalt;
   float surfaceMbar = NAN;
   ZeroSource zeroSource = ZeroSource::Measured;
@@ -142,6 +146,13 @@ class CastSession {
   void setSensors(const std::string& pressure, const std::string& temperature) {
     base_.pressureSensor = pressure;
     base_.tempSensor = temperature;
+  }
+  // Used by casts that start from now on.
+  void setTime(int64_t utcOffsetMs, const std::string& source) {
+    base_.utcKnown = true;
+    base_.utcOffsetMs = utcOffsetMs;
+    base_.timeSource = source;
+    base_.csvHasUtc = true;
   }
   const CastDetector& detector() const { return detector_; }
   const CastInfo& info() const { return info_; }

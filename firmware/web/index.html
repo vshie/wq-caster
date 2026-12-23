@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WQ Caster</title>
+<style>
+:root { --bg:#f3f6f8; --card:#fff; --ink:#14222b; --soft:#566873; --line:#d6dfe4; --blue:#1b7fb0; --warn:#8a5200; --warnbg:#fff0d6; --bad:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0d1418; --card:#172127; --ink:#eef3f6; --soft:#9fb0ba; --line:#2c3a42; --blue:#4fb3e3; --warn:#ffc46b; --warnbg:#3a2a0e; --bad:#ff8a80; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
+main { max-width:640px; margin:0 auto; padding:16px; }
+header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:4px 0 14px; }
+h1 { font-size:20px; margin:0; } h2 { font-size:17px; margin:0; }
+.soft { color:var(--soft); font-size:14px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+.live { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.live b { display:block; font-size:34px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.15; }
+.live .unit { font-size:18px; font-weight:500; color:var(--soft); }
+.facts { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:grid; gap:4px; }
+.facts div, .bar { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.note { background:var(--warnbg); color:var(--warn); border-radius:10px; padding:10px 14px; margin-bottom:14px; }
+.cast { border-top:1px solid var(--line); padding:12px 0; } .cast:first-child { margin-top:12px; } .cast:last-child { padding-bottom:0; }
+.cast strong { font-variant-numeric:tabular-nums; }
+.actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+button, a.button { font:inherit; font-weight:600; min-height:44px; padding:8px 16px; border-radius:9px; border:1px solid var(--line); background:transparent; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; cursor:pointer; }
+.main { background:var(--blue) !important; border-color:var(--blue) !important; color:#fff !important; }
+@media (prefers-color-scheme: dark) { .main { color:#06212e !important; } }
+.danger { color:var(--bad); }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+label { display:grid; gap:4px; margin-top:12px; font-weight:600; font-size:15px; }
+input, select { font:inherit; min-height:44px; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--ink); width:100%; }
+label small { font-weight:400; color:var(--soft); }
+details { margin-top:14px; } summary { cursor:pointer; font-weight:600; min-height:32px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; }
+#saved { min-height:22px; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>WQ Caster</h1><span class="soft" id="device"></span></header>
+<div class="note" id="offline" role="status" hidden>Not connected. Wi-Fi turns off during a cast and comes back at the surface.</div>
+<div class="note" id="warning" role="status" hidden></div>
+
+<section aria-label="Live readings">
+  <div class="live">
+    <div><span class="soft">Temperature</span><b><span id="temp">--</span> <span class="unit" id="tempUnit">°C</span></b></div>
+    <div><span class="soft">Depth</span><b><span id="depth">--</span> <span class="unit" id="depthUnit">m</span></b></div>
+  </div>
+  <div class="facts soft">
+    <div><span>Clock</span><span id="clock">Setting</span></div>
+    <div><span>Battery</span><span id="battery">--</span></div>
+    <div><span>SD card</span><span id="card">--</span></div>
+    <div><span>Sensors</span><span id="sensors">--</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="bar"><h2>Casts</h2><button id="refresh">Refresh</button></div>
+  <div id="casts" aria-live="polite"><p class="soft">Loading</p></div>
+  <p class="soft" style="margin-bottom:0">If a download doesn't start, open <strong>http://192.168.4.1</strong> in your normal browser.</p>
+</section>
+
+<section>
+  <h2>Settings</h2>
+  <form id="form">
+    <label>Water type
+      <select id="water"><option value="salt">Salt (1029 kg/m³)</option><option value="fresh">Fresh (997 kg/m³)</option><option value="custom">Custom density</option></select>
+      <small>Used for casts from now on.</small></label>
+    <label id="densityRow" hidden>Density, kg/m³ <input id="density" type="number" min="900" max="1300" step="0.1" inputmode="decimal"></label>
+    <label>Units <select id="units"><option value="metric">Metric (°C, m)</option><option value="imperial">Imperial (°F, ft)</option></select>
+      <small>For the screen and this page. Files are always metric.</small></label>
+    <label>Wi-Fi name <input id="ssid" maxlength="32" autocomplete="off"><small>Leave empty for the default. You'll need to join again after a change.</small></label>
+    <details><summary>Screen</summary><div class="two">
+      <label>Brightness <input id="brightness" type="number" min="20" max="255" inputmode="numeric"></label>
+      <label>Rotation <select id="rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+    </div></details>
+    <details><summary>Cast detection</summary><div class="two">
+      <label>Start deeper than, m <input id="start_depth_m" type="number" step="any" inputmode="decimal"></label>
+      <label>For readings in a row <input id="start_samples" type="number" inputmode="numeric"></label>
+      <label>End above, m <input id="end_depth_m" type="number" step="any" inputmode="decimal"></label>
+      <label>For, seconds <input id="end_hold_s" type="number" step="any" inputmode="decimal"></label>
+      <label>Or steady above, m <input id="fallback_depth_m" type="number" step="any" inputmode="decimal"></label>
+      <label>For, seconds <input id="fallback_hold_s" type="number" step="any" inputmode="decimal"></label>
+      <label>Keep before start, s <input id="preroll_s" type="number" step="any" inputmode="decimal"></label>
+      <label>Pressure sensor <select id="sensor"><option value="auto">Automatic</option><option value="bar30">Bar30</option><option value="bar02">Bar02</option><option value="barxt">BarXT</option></select></label>
+    </div><p class="soft">A pressure sensor change applies after a restart.</p></details>
+    <div class="actions"><button class="main" type="submit">Save settings</button></div>
+    <p id="saved" class="soft" role="status"></p>
+  </form>
+  <details><summary>Clock</summary>
+    <p class="soft">The clock is set from your device each time this page opens. Casts that already have a time keep it. If those times are wrong, replace them for every cast since power-on:</p>
+    <button id="reapply">Replace cast times</button> <p id="reapplied" class="soft" role="status"></p>
+  </details>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const api = '/api/v1';
+let imperial = false, config = null, synced = false, misses = 0;
+
+async function call(path, method, body) {
+  const options = { method: method || 'GET', cache: 'no-store' };
+  if (body) { options.body = JSON.stringify(body); options.headers = { 'Content-Type': 'application/json' }; }
+  const r = await fetch(api + path, options);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.message || 'Something went wrong');
+  return j;
+}
+
+// The quickest of several tries gives the best guess at the network delay.
+async function syncTime(reapply) {
+  let delay = Infinity;
+  for (let i = 0; i < 4; i++) {
+    const t = performance.now();
+    await call('/info');
+    delay = Math.min(delay, performance.now() - t);
+  }
+  const result = await call('/time', 'POST', {
+    utc_ms: Math.round(Date.now() + delay / 2),
+    tz_offset_min: -new Date().getTimezoneOffset(), source: 'browser', reapply: !!reapply });
+  synced = true;
+  return result;
+}
+
+const show = (v, digits) => v === null || v === undefined ? '--' : v.toFixed(digits);
+const deg = c => c === null ? null : imperial ? c * 1.8 + 32 : c;
+const dist = m => m === null ? null : imperial ? m * 3.28084 : m;
+
+function paint(s) {
+  $('device').textContent = s.ssid;
+  $('temp').textContent = show(deg(s.temp_c), 2);
+  $('depth').textContent = show(dist(s.depth_m), 2).replace(/^-(0\.00)$/, '$1');
+  $('tempUnit').textContent = imperial ? '°F' : '°C';
+  $('depthUnit').textContent = imperial ? 'ft' : 'm';
+  $('clock').textContent = s.time.synced ? new Date(s.time.utc_ms).toLocaleTimeString() : 'Not set';
+  $('battery').textContent = s.battery.external_power ? 'External power' : s.battery.percent + '% (' + show(s.battery.volts, 2) + ' V)';
+  $('card').textContent = s.card.ok ? (s.card.free_mb / 1000).toFixed(1) + ' GB free' : 'Not found';
+  const found = [s.pressure_sensor, s.temperature_sensor].filter(x => x && x !== 'none');
+  $('sensors').textContent = found.length ? found.join(', ') : 'None found';
+  $('warning').hidden = !s.warning;
+  $('warning').textContent = s.warning || '';
+}
+
+async function poll() {
+  try {
+    paint(await call('/status'));
+    if (misses > 2) { synced = false; await syncTime(); loadCasts(); }
+    misses = 0;
+  } catch (e) { misses++; }
+  $('offline').hidden = misses < 3;
+  setTimeout(poll, 1000);
+}
+
+function castRow(c) {
+  const row = document.createElement('div');
+  row.className = 'cast';
+  const seconds = Math.round((c.end_t_boot_ms - c.start_t_boot_ms) / 1000);
+  const title = document.createElement('strong');
+  title.textContent = c.start_utc ? new Date(c.start_utc).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Time unknown';
+  const facts = document.createElement('div');
+  facts.className = 'soft';
+  const notes = { short: 'short', recovered: 'recovered after power loss', p0_uncertain: 'depth zero uncertain', incomplete: 'some samples missing' };
+  facts.textContent = [show(dist(c.max_depth_m), 1) + (imperial ? ' ft' : ' m') + ' deep',
+    Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s', c.cast_id]
+    .concat((c.flags || []).map(f => notes[f] || f)).join(' · ');
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const get = document.createElement('a');
+  get.className = 'button main';
+  get.href = api + '/casts/' + c.cast_id + '/data.csv';
+  get.download = c.filename;
+  get.textContent = 'Download CSV';
+  const del = document.createElement('button');
+  del.textContent = 'Delete';
+  del.className = 'danger';
+  // Confirmed in the page, because pop-up portal windows may block dialogs.
+  del.onclick = () => {
+    const yes = document.createElement('button'), no = document.createElement('button');
+    yes.textContent = 'Delete for good'; yes.className = 'danger';
+    no.textContent = 'Keep';
+    del.replaceWith(yes, no);
+    no.focus();
+    no.onclick = () => { yes.remove(); no.replaceWith(del); };
+    yes.onclick = async () => {
+      yes.disabled = true;
+      try { await call('/casts/' + c.cast_id, 'DELETE'); } catch (e) { alertRow(e.message); }
+      loadCasts();
+    };
+  };
+  actions.append(get, del);
+  row.append(title, facts, actions);
+  return row;
+}
+
+function alertRow(text) { $('warning').hidden = false; $('warning').textContent = text; }
+
+async function loadCasts() {
+  const box = $('casts');
+  try {
+    const list = (await call('/casts')).casts;
+    box.replaceChildren(...list.map(castRow));
+    if (!list.length) box.innerHTML = '<p class="soft">No casts yet. They appear here after the unit has been in the water.</p>';
+  } catch (e) {
+    box.innerHTML = '<p class="soft"></p>';
+    box.firstChild.textContent = e.message;
+  }
+}
+
+const castFields = ['start_depth_m', 'start_samples', 'end_depth_m', 'end_hold_s', 'fallback_depth_m', 'fallback_hold_s', 'preroll_s'];
+function fillForm(c) {
+  config = c;
+  imperial = c.display.units === 'imperial';
+  $('water').value = c.water.type;
+  $('density').value = c.water.custom_density || '';
+  $('densityRow').hidden = c.water.type !== 'custom';
+  $('units').value = c.display.units;
+  $('ssid').value = c.wifi.ssid;
+  $('brightness').value = c.display.brightness;
+  $('rotation').value = c.display.rotation_deg;
+  $('sensor').value = c.pressure_sensor;
+  castFields.forEach(f => $(f).value = c.cast[f]);
+}
+$('water').onchange = () => { $('densityRow').hidden = $('water').value !== 'custom'; };
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const number = id => $(id).value === '' ? null : Number($(id).value);
+  const renamed = $('ssid').value.trim() !== config.wifi.ssid;
+  const next = {
+    water: { type: $('water').value, custom_density: number('density') },
+    pressure_sensor: $('sensor').value, wifi: { ssid: $('ssid').value.trim() },
+    cast: Object.fromEntries(castFields.map(f => [f, number(f)])),
+    display: { brightness: number('brightness'), units: $('units').value, rotation_deg: Number($('rotation').value) } };
+  try {
+    fillForm(await call('/config', 'PUT', next));
+    $('saved').textContent = renamed ? 'Saved. Join the new Wi-Fi name to carry on.' : 'Saved.';
+    loadCasts();
+  } catch (err) { $('saved').textContent = 'Not saved: ' + err.message; }
+};
+$('refresh').onclick = loadCasts;
+$('reapply').onclick = async () => {
+  try {
+    const r = await syncTime(true);
+    $('reapplied').textContent = r.casts_corrected === 1 ? '1 cast updated.' : r.casts_corrected + ' casts updated.';
+    loadCasts();
+  } catch (e) { $('reapplied').textContent = e.message; }
+};
+
+(async () => {
+  try { fillForm(await call('/config')); } catch (e) {}
+  try { await syncTime(); } catch (e) { alertRow('Clock not set: ' + e.message); }
+  loadCasts();
+  poll();
+})();
+</script>
+</body>
+</html>

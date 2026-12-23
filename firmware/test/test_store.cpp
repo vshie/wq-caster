@@ -152,7 +152,91 @@ static void wholeCast() {
   fsys::remove_all(root);
 }
 
+static void addCast(CastStore& store, const std::string& id, uint32_t boot, const std::string& token,
+                    int rows = 5) {
+  CastInfo i = sampleInfo();
+  i.id = id;
+  i.boot = boot;
+  i.bootToken = token;
+  CHECK(store.start(i));
+  for (int k = 0; k < rows; ++k) store.append(rowAt(k));
+  i.state = "closed";
+  i.rows = rows;
+  i.endMs = 1000 + (rows - 1) * 200;
+  CHECK(store.end(i));
+}
+static std::string firstRow(const CastStore& store, const std::string& id) {
+  std::ifstream f(store.dataPath(id));
+  std::string s;
+  std::getline(f, s);
+  std::getline(f, s);
+  return s;
+}
+
+static void lateSync() {
+  const std::string root = freshRoot();
+  CastStore store(root);
+  const auto go = [] { return true; };
+  const int64_t offset = 1798054182000;  // 2026-12-23T19:29:42Z
+  addCast(store, "7F3A-0001-001-AAAA", 1, "old");
+  addCast(store, "7F3A-0002-001-BBBB", 2, "now");
+  addCast(store, "7F3A-0002-002-CCCC", 2, "now");
+  addCast(store, "7F3A-0002-001-DDDD", 2, "erased");  // same boot number, other power-up
+  const auto all = store.list();
+  CHECK(all.size() == 4 && all[0].id == "7F3A-0002-002-CCCC" && all[3].id == "7F3A-0001-001-AAAA");
+
+  auto r = store.applyTime("now", offset, "browser", false);
+  CHECK(r.corrected == 2 && r.unknown == 2);
+  // Interrupted: nothing changes and it can be tried again.
+  CHECK(!store.fillNextCsv([] { return false; }));
+  CHECK(firstRow(store, "7F3A-0002-002-CCCC").rfind(",1000,", 0) == 0);
+  while (store.fillNextCsv(go)) {}
+  CHECK(firstRow(store, "7F3A-0002-001-BBBB").rfind("2026-12-23T19:29:43.000Z,1000,cast,", 0) == 0);
+  CHECK(firstRow(store, "7F3A-0001-001-AAAA").rfind(",1000,", 0) == 0);
+  CHECK(lines(store.dataPath("7F3A-0002-001-BBBB")) == 6);
+  CHECK(metaOf(root, "7F3A-0002-001-BBBB").csvHasUtc);
+
+  // A second sync leaves times alone unless told to reapply.
+  r = store.applyTime("now", offset + 5000, "browser", false);
+  CHECK(r.corrected == 0 && !store.fillNextCsv(go));
+  r = store.applyTime("now", offset + 5000, "browser", true);
+  while (store.fillNextCsv(go)) {}
+  CHECK(r.corrected == 2);
+  CHECK(firstRow(store, "7F3A-0002-001-BBBB").rfind("2026-12-23T19:29:48.000Z,1000,", 0) == 0);
+
+  // Power lost after the old CSV was deleted, before the new one was renamed.
+  store.applyTime("now", offset, "browser", true);
+  const std::string csv = store.dataPath("7F3A-0002-002-CCCC");
+  fsys::rename(csv, csv + ".tmp");
+  while (store.fillNextCsv(go)) {}
+  CHECK(firstRow(store, "7F3A-0002-002-CCCC").rfind("2026-12-23T19:29:43.000Z,", 0) == 0);
+
+  CHECK(store.remove("7F3A-0001-001-AAAA") && store.countCasts() == 3);
+  CHECK(!store.remove("7F3A-0001-001-AAAA") && !store.remove(""));
+
+  // A cast that starts after the sync has UTC from its first row.
+  CastInfo i = sampleInfo();
+  i.id = "7F3A-0002-003-EEEE";
+  i.utcKnown = i.csvHasUtc = true;
+  i.utcOffsetMs = offset;
+  store.start(i);
+  store.append(rowAt(0));
+  CHECK(!store.remove(i.id));  // being recorded
+  i.state = "closed";
+  store.end(i);
+  CHECK(firstRow(store, i.id).rfind("2026-12-23T19:29:43.000Z,1000,", 0) == 0);
+
+  // One unreadable file does not stop the others.
+  store.applyTime("now", offset, "browser", true);
+  fsys::remove(csv);
+  while (store.fillNextCsv(go)) {}
+  CHECK(metaOf(root, "7F3A-0002-001-BBBB").csvHasUtc);
+  CHECK(!metaOf(root, "7F3A-0002-002-CCCC").csvHasUtc);
+  fsys::remove_all(root);
+}
+
 int main() {
+  lateSync();
   normal();
   wholeCast();
   powerLoss(100, 0, 100);

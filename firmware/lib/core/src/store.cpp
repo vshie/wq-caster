@@ -72,6 +72,8 @@ bool CastStore::start(const CastInfo& info) {
   id_ = info.id;
   lost_ = 0;
   unflushed_ = 0;
+  utcKnown_ = info.utcKnown;
+  utcOffsetMs_ = info.utcOffsetMs;
   if (!prepare() || !makeFolder(dir(id_))) return false;
   if (!replaceFile(marker(), id_) || !replaceFile(dir(id_) + "/meta.json", writeMeta(info))) {
     return false;
@@ -89,7 +91,7 @@ bool CastStore::append(const Record& r) {
     ++lost_;
     return false;
   }
-  const std::string row = csvRow(r);
+  const std::string row = csvRow(r, utcKnown_, utcOffsetMs_);
   if (std::fwrite(row.data(), 1, row.size(), file_) != row.size()) {
     ++lost_;
     return false;
@@ -186,6 +188,109 @@ std::string CastStore::recover() {
   if (!replaceFile(folder + "/meta.json", writeMeta(info))) return "";
   clearMarker();
   return id;
+}
+
+bool CastStore::load(const std::string& id, CastInfo& info) const {
+  std::string json;
+  const std::string meta = dir(id) + "/meta.json";
+  return (readFile(meta, json) && parseMeta(json, info)) ||
+         (readFile(meta + ".tmp", json) && parseMeta(json, info));
+}
+
+std::vector<CastInfo> CastStore::list() const {
+  std::vector<std::string> ids;
+  if (DIR* d = opendir((root_ + "/casts").c_str())) {
+    while (const dirent* e = readdir(d))
+      if (e->d_name[0] != '.') ids.emplace_back(e->d_name);
+    closedir(d);
+  }
+  std::vector<CastInfo> casts;
+  for (const auto& id : ids) {
+    CastInfo info;
+    if (load(id, info)) casts.push_back(std::move(info));
+  }
+  // IDs hold zero-padded boot and cast numbers, so they sort by age.
+  std::sort(casts.begin(), casts.end(), [](const CastInfo& a, const CastInfo& b) {
+    return a.boot != b.boot ? a.boot > b.boot : a.id > b.id;
+  });
+  return casts;
+}
+
+bool CastStore::remove(const std::string& id) {
+  if (id.empty() || id == id_ || !isFolder(dir(id))) return false;
+  for (const char* f : {"/data.csv", "/data.csv.tmp", "/meta.json", "/meta.json.tmp"})
+    unlink((dir(id) + f).c_str());
+  return rmdir(dir(id).c_str()) == 0;
+}
+
+CastStore::TimeResult CastStore::applyTime(const std::string& bootToken, int64_t utcOffsetMs,
+                                           const std::string& source, bool reapply) {
+  TimeResult result;
+  for (CastInfo& c : list()) {
+    if (c.state == "open") continue;
+    const bool ours = !bootToken.empty() && c.bootToken == bootToken;
+    if (ours && (!c.utcKnown || reapply)) {
+      c.utcKnown = true;
+      c.utcOffsetMs = utcOffsetMs;
+      c.timeSource = source;
+      c.csvHasUtc = false;
+      // Metadata first: if power fails before the CSV is rewritten, the offset
+      // is safe and the CSV is finished later.
+      if (replaceFile(dir(c.id) + "/meta.json", writeMeta(c))) ++result.corrected;
+    }
+    if (!c.utcKnown) ++result.unknown;
+  }
+  return result;
+}
+
+bool CastStore::fillCsv(CastInfo& info, const std::function<bool()>& keepGoing) {
+  const std::string path = dataPath(info.id), tmp = path + ".tmp";
+  FILE* in = std::fopen(path.c_str(), "rb");
+  if (!in && std::rename(tmp.c_str(), path.c_str()) == 0) {
+    // Power failed between deleting the old file and renaming the new one.
+    in = std::fopen(path.c_str(), "rb");
+  }
+  if (!in) return false;
+  FILE* out = std::fopen(tmp.c_str(), "wb");
+  bool ok = out != nullptr;
+  char line[400];
+  int n = 0;
+  while (ok && std::fgets(line, sizeof(line), in)) {
+    if (n++ % 50 == 0 && !keepGoing()) {
+      ok = false;
+      break;
+    }
+    std::string s(line);
+    int64_t t;
+    bool pre;
+    float depth;
+    if (parseCsvRow(s, t, pre, depth)) s = isoTime(t + info.utcOffsetMs) + s.substr(s.find(','));
+    ok = std::fwrite(s.data(), 1, s.size(), out) == s.size();
+  }
+  ok = ok && !std::ferror(in);
+  std::fclose(in);
+  if (out) {
+    ok = std::fflush(out) == 0 && fsync(fileno(out)) == 0 && ok;
+    ok = std::fclose(out) == 0 && ok;
+  }
+  if (!ok) {
+    unlink(tmp.c_str());
+    return false;
+  }
+  unlink(path.c_str());
+  if (std::rename(tmp.c_str(), path.c_str()) != 0) return false;
+  info.csvHasUtc = true;
+  return replaceFile(dir(info.id) + "/meta.json", writeMeta(info));
+}
+
+bool CastStore::fillNextCsv(const std::function<bool()>& keepGoing) {
+  for (CastInfo& c : list()) {
+    if (c.state == "open" || !c.utcKnown || c.csvHasUtc) continue;
+    if (fillCsv(c, keepGoing)) return true;
+    if (!keepGoing()) return false;
+    // This one cannot be written, so don't let it hold up the others.
+  }
+  return false;
 }
 
 }  // namespace core

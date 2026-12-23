@@ -77,6 +77,12 @@ std::string fixed(float v, int digits) {
   return zero && b[0] == '-' ? b + 1 : b;
 }
 
+std::string shorten(const Font& f, std::string s, int limit) {
+  if (width(f, s) <= limit) return s;
+  while (!s.empty() && width(f, s + "...") > limit) s.pop_back();
+  return s + "...";
+}
+
 void clear(uint16_t* fb) { std::fill(fb, fb + kScreen * kScreen, 0); }
 
 }  // namespace
@@ -99,9 +105,15 @@ void drawSurface(uint16_t* fb, const SurfaceView& v) {
           kWhite);
   reading(fb, 204, fixed(v.imperial ? v.depthM * 3.28084f : v.depthM, 2), v.imperial ? "ft" : "m",
           kBlue);
-  centred(fb, kSmall, 318, v.water + " water, " + v.battery, kGrey);
-  centred(fb, kSmall, 352, v.casts == 1 ? "1 cast" : std::to_string(v.casts) + " casts", kGrey);
-  if (!v.warning.empty()) centred(fb, kSmall, 388, v.warning, kAmber);
+  centred(fb, kSmall, 308,
+          v.water + " water, " + (v.casts == 1 ? "1 cast" : std::to_string(v.casts) + " casts"),
+          kGrey);
+  if (v.warning.empty()) centred(fb, kSmall, 340, v.battery, kGrey);
+  else centred(fb, kSmall, 340, v.warning, kAmber);
+  if (!v.ssid.empty()) {
+    centred(fb, kSmall, 376, shorten(kSmall, v.ssid, 310), kWhite);
+    centred(fb, kSmall, 406, v.address, kGrey);
+  }
   g_dx = g_dy = 0;
 }
 

@@ -5,9 +5,10 @@ The specification is `../planning.md`. There are two programs, sharing all code 
 | Program | Image | What it does |
 |---|---|---|
 | Bring-up | `bringup-factory.bin` | Tests the hardware. Run this first |
-| Caster | `caster-factory.bin` | Shows live readings, detects casts and records them |
+| Caster 0.1.0 | `caster-factory.bin` | Shows live readings, detects casts and records them. No Wi-Fi |
+| Caster 0.2.0 | `caster-wifi-factory.bin` | The same, plus Wi-Fi, the web page, clock sync and the API. The source here builds this one |
 
-Not built yet: clock sync, Wi-Fi, the web page and the API. Until then, take casts off by removing the SD card.
+Nothing has run on the board yet.
 
 ## Bring-up
 
@@ -18,17 +19,18 @@ It tests the screen, SD card, IMU, clock and any Blue Robotics sensors, then rea
 
 ## Caster
 
-- **At the surface:** temperature, depth, water type, battery, cast count and any warning.
+- **At the surface:** time, temperature, depth, water type, cast count, Wi-Fi name and address, and the battery or a warning.
+- **Wi-Fi:** join `WQ-Caster-` plus four characters. There is no password. The page should open by itself, otherwise go to `http://192.168.4.1`. Opening it sets the clock, and gives the right time to casts made since power-on. Wi-Fi is off during a cast.
 - **During a cast:** the spinning logo. It shows NOT RECORDING if the card has a problem.
 - **On the card:** `config.json`, and one folder per cast in `casts/` holding `data.csv` and `meta.json`. `system/events.log` lists saves, recoveries and config problems.
-- `config.json` is created on first start. Edit it on a computer. Changes apply when the card is next read, and screen rotation applies at power-on.
+- `config.json` is created on first start. Edit it on the web page or on a computer. Changes made on a computer apply when the card is next read. A different pressure sensor applies after a restart.
 
 ## Before you start
 
 - SD card: FAT32, 32 GB or less.
 - Sensors go on the 4-pin **UART** socket: red 3V3, black GND, green (SCL) to TX, white (SDA) to RX. The bus needs pull-up resistors to 3.3 V, about 4.7 kΩ each. The I2C socket also works if you prefer it, and is detected automatically.
 - **Check the socket's pin order against the board's labels before connecting a sensor.** Wrong power wiring can damage it.
-- Bring-up runs without any sensors connected. Those lines just show NO. The caster needs a depth sensor to record.
+- Every program runs without any sensors connected. In bring-up, those lines just show NO. The caster needs a depth sensor to record.
 
 ## Flashing
 
@@ -49,6 +51,13 @@ Tests that run on a computer, with simulated casts and power cuts. They need Ard
     sh test/run.sh
 
 It also draws the screens to `screens.ppm`.
+
+To try the web page on a computer, with pretend casts, at http://127.0.0.1:8080:
+
+    g++ -std=c++17 -Ilib/core/src -isystem .pio/libdeps/caster/ArduinoJson/src lib/core/src/*.cpp test/host_server.cpp -o /tmp/host_server
+    /tmp/host_server
+
+The page is `web/index.html`. Each build packs it into `src/net/page_data.h`.
 
 After changing `assets/br-logo.png`, run `python tools/make_logo.py`. `tools/make_fonts.py` makes the screen fonts from Inter.
 

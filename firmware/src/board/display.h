@@ -17,6 +17,7 @@ Arduino_Canvas& canvas();
 uint16_t* framebuffer();
 void show();
 
+void setRotation(int deg);  // takes effect from the next frame
 void setBrightness(uint8_t level);
 
 }  // namespace display

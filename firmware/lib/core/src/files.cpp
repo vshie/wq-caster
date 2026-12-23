@@ -216,6 +216,7 @@ std::string writeMeta(const CastInfo& i) {
   doc["device"] = i.device;
   doc["firmware"] = i.firmware;
   doc["boot"] = i.boot;
+  doc["boot_token"] = i.bootToken;
   doc["state"] = i.state;
   doc["start_t_boot_ms"] = i.startMs;
   doc["end_t_boot_ms"] = i.endMs;
@@ -224,6 +225,7 @@ std::string writeMeta(const CastInfo& i) {
     doc["end_utc"] = isoTime(i.endMs + i.utcOffsetMs);
     doc["utc_offset_ms"] = i.utcOffsetMs;
     doc["time_source"] = i.timeSource;
+    doc["csv_has_utc"] = i.csvHasUtc;
   } else {
     doc["start_utc"] = nullptr;
     doc["end_utc"] = nullptr;
@@ -254,12 +256,14 @@ bool parseMeta(const std::string& json, CastInfo& i) {
   i.device = doc["device"] | "";
   i.firmware = doc["firmware"] | "";
   i.boot = doc["boot"] | 0u;
+  i.bootToken = doc["boot_token"] | "";
   i.state = doc["state"] | "open";
   i.startMs = doc["start_t_boot_ms"] | int64_t{0};
   i.endMs = doc["end_t_boot_ms"] | int64_t{0};
   i.utcKnown = doc["utc_offset_ms"].is<int64_t>();
   i.utcOffsetMs = doc["utc_offset_ms"] | int64_t{0};
   i.timeSource = doc["time_source"] | "";
+  i.csvHasUtc = doc["csv_has_utc"] | false;
   i.pressureSensor = doc["pressure_sensor"] | "";
   i.tempSensor = doc["temperature_sensor"] | "";
   i.waterType = doc["water_type"] | "";

@@ -91,7 +91,7 @@ bool begin(int rotationDeg) {
     g_panel = new Arduino_CO5300(bus, PIN_LCD_RST, 0, kSize, kSize, 6, 0, 0, 0);
   }
   g_canvas = new Arduino_Canvas(kSize, kSize, g_panel);
-  g_rotation = (rotationDeg / 90) & 3;
+  setRotation(rotationDeg);
   if (!g_canvas->begin()) return false;
   if (!g_canvas->getFramebuffer()) return false;
   g_canvas->fillScreen(RGB565_BLACK);
@@ -110,6 +110,7 @@ void show() {
   if (g_rotation) turnBuffer(g_canvas->getFramebuffer(), g_rotation);
   g_canvas->flush();
 }
+void setRotation(int deg) { g_rotation = (deg / 90) & 3; }
 void setBrightness(uint8_t level) { g_panel->setBrightness(level); }
 
 }  // namespace display

@@ -1,6 +1,6 @@
 # WQ Caster firmware plan
 
-Version 0.3, 2026-12-23. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 5 is written, compiles and passes simulated tests, but has not run on the board. Clock sync, Wi-Fi, the web page and the API are not built yet.
+Version 0.4, 2026-12-23. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 7 is written and compiles. Its logic passes simulated tests, and the web page was checked in a computer browser against pretend casts. Nothing has run on the board yet, so the Wi-Fi network, the pop-up page and all hardware behaviour are untested.
 
 This is the build specification for the firmware. Items marked **[default]** are choices made while writing this plan and can be changed. Items marked **[bench]** must be checked on the real board before other work depends on them.
 
@@ -136,10 +136,10 @@ There is one fast rule. Air is the lowest pressure the unit can meet, so if pres
 
 | State | Display | Wi-Fi | Recording |
 |---|---|---|---|
-| BOOT | Start-up checks | Off | No |
+| BOOT | Live data | On | No |
 | SURFACE | Live data | On | No |
 | CASTING | Spinning logo | Off | Yes |
-| CLOSING | Logo, then "Saved" | Off | Finishing |
+| CLOSING | "Cast saved" | Coming back on | Finishing |
 
 A fault never stops the state machine if pressure is working. It shows as a warning and is recorded in the cast.
 
@@ -272,9 +272,9 @@ Every sample is stamped with time since boot, which never jumps. UTC is worked o
 2. The page sends several requests and uses the one with the shortest round trip, assuming half of it was the delay.
 3. The firmware rejects times earlier than its own build date.
 4. It stores the offset, sets the clock chip and fills in UTC for every cast that lacks it.
-5. Casts that already have UTC are left alone unless the user chooses "Reapply time".
+5. Casts that already have UTC are left alone unless the user chooses "Replace cast times" on the page, or the client sends `"reapply": true`.
 
-`meta.json` records the source (`browser`, `blueos` or `rtc`) and when the sync happened. Logs are always UTC. The browser also sends its UTC offset so the screen can show local time.
+`meta.json` records the source (`browser`, `blueos` or `rtc`). Logs are always UTC. The browser also sends its UTC offset so the screen can show local time.
 
 ### Casts from earlier power-ups
 
@@ -285,7 +285,8 @@ Tony may add a backed-up clock later. The board already has a clock chip (PCF850
 ### Applying the correction
 
 - Never edit the CSV in place. In the background, write a new file with `time_utc` filled in, then replace the original by renaming.
-- A download requested before that finishes gets UTC filled in as it is sent. Use the same code for both so the results match.
+- A download requested before that finishes waits for its own file to be completed first.
+- Each power-up has a random token, saved with its casts. A sync goes by that rather than the boot number, which restarts if flash is erased.
 
 ## 9. Display
 
@@ -294,7 +295,7 @@ Two screens, no touch. Black background, large text, readable through a housing 
 **Surface**
 - Temperature and depth, largest.
 - Local time if synced, otherwise "Time not set" and time since boot.
-- Battery percentage, or "External power".
+- Battery percentage, or "External power". A warning takes this line when there is one.
 - Wi-Fi name and address.
 - Casts stored, and the density in use ("Salt" or "Fresh").
 - Warnings in plain words: "No SD card", "No depth sensor", "Card nearly full".
@@ -324,7 +325,7 @@ Two screens, no touch. Black background, large text, readable through a housing 
 2. Casts: ID, start time, duration, maximum depth, flags, download button, and delete with confirmation.
 3. Settings: water type, Wi-Fi name, thresholds, display.
 
-A cast that starts during a download stops the download. Support HTTP range requests so clients can resume.
+A cast that starts during a download stops it. The browser reports it as failed, because the file size is sent first. Support HTTP range requests so clients can resume.
 
 ## 11. HTTP API
 
@@ -349,7 +350,12 @@ POST /api/v1/time
 { "ok": true, "casts_corrected": 3, "casts_still_unknown": 1 }
 ```
 
-Errors return a status code and `{ "error": "code", "message": "plain text" }`. Unknown cast is 404, bad input is 400, and changes while closing a cast are 409.
+Errors return a status code and `{ "error": "code", "message": "plain text" }`. Unknown cast is 404, bad input is 400, and no SD card is 503. A cast being recorded is not listed until it is closed.
+
+- `POST` and `PUT` need the header `Content-Type: application/json`, or they get 415.
+- Use the address `192.168.4.1`, not a name, or the reply is 421. With the first rule, this stops a web page from another site changing the caster.
+- `PUT /config` keeps the current value of any setting left out. If any value is invalid, nothing is saved.
+- Requests are handled one at a time, so other calls wait while a file downloads.
 
 **Notes for the BlueOS extension**
 - The vehicle computer joins the caster's access point as a Wi-Fi client. BlueOS has a Wi-Fi service that can scan and connect.
@@ -378,10 +384,10 @@ wq-caster/
   src/board/     display, IMU, clock, battery (written)
   src/sensors/   Blue Robotics probes (written)
   src/storage/   SD card (written)
-  src/net/       access point, DNS, API
-  lib/core/      cast detection, files, config, recovery (written)
+  src/net/       access point, DNS, web server (written)
+  lib/core/      cast detection, files, config, recovery, API (written)
   lib/ui/        surface and casting screens (written)
-  web/           page source, compressed into firmware
+  web/           page source, compressed into firmware (written)
   test/          tests that run on a computer
 ```
 
@@ -391,7 +397,7 @@ The cast, time, depth and config code must not depend on Arduino, so it can be t
 
 ## 13. Build order
 
-Each milestone ends with something that can be shown working. Milestones 1 to 5 are written and wait for the board. Passing simulated tests does not complete them.
+Each milestone ends with something that can be shown working. Milestones 1 to 7 are written and wait for the board. Passing simulated tests does not complete them.
 
 | # | Milestone | Done when |
 |---|---|---|

@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include <ctime>
+
 #include "../pins.h"
 
 namespace onboard {
@@ -70,11 +72,23 @@ bool Clock::read(core::RtcTime& out) {
   return true;
 }
 
+// Control_1: 24-hour mode and default crystal load, as the board already has
+// external load capacitors. Bit 5 stops the clock.
+bool Clock::release() { return bus_ && writeReg(*bus_, kRtcAddr, kRtcControl1, 0x00); }
+
 bool Clock::set(int year, int month, int day, int hour, int minute, int second) {
-  if (!bus_) return false;
-  // Control_1: running, 24-hour mode, default crystal load. The board already
-  // has external load capacitors.
-  if (!writeReg(*bus_, kRtcAddr, kRtcControl1, 0x00)) return false;
+  return release() && write(year, month, day, hour, minute, second);
+}
+
+bool Clock::setHeld(int64_t epoch) {
+  if (!bus_ || !writeReg(*bus_, kRtcAddr, kRtcControl1, 0x20)) return false;
+  const time_t t = epoch;
+  tm c;
+  gmtime_r(&t, &c);
+  return write(c.tm_year + 1900, c.tm_mon + 1, c.tm_mday, c.tm_hour, c.tm_min, c.tm_sec);
+}
+
+bool Clock::write(int year, int month, int day, int hour, int minute, int second) {
   bus_->beginTransmission(kRtcAddr);
   bus_->write(kRtcSeconds);
   bus_->write(core::binToBcd(second));  // also clears the clock-stopped flag

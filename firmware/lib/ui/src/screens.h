@@ -14,10 +14,12 @@ struct SurfaceView {
   bool imperial = false;
   std::string time{};     // "14:32:05", or empty when not synced
   int64_t uptimeS = 0;
-  std::string battery{};  // "71%" or "External power"
+  std::string battery{};  // "71% battery" or "External power"
   std::string water{};    // "Salt"
   int casts = 0;
-  std::string warning{};  // most important problem, or empty
+  std::string warning{};  // most important problem, shown instead of the battery
+  std::string ssid{};     // empty while Wi-Fi is off
+  std::string address{};
   int shiftX = 0, shiftY = 0;  // moved a little over time to limit burn-in
 };
 

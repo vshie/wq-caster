@@ -2,7 +2,7 @@
 
 A small water profiler that logs temperature and depth as it is lowered and raised, with conductivity planned for later. It runs on a Waveshare ESP32-S3-Touch-AMOLED-1.43 (metal case, "-B" version) with Blue Robotics sensors.
 
-**Status:** the bring-up and cast recording firmware compile and pass simulated tests, but have not been run on hardware. Clock sync, Wi-Fi, the web page and the API are not built yet.
+**Status:** cast recording, clock sync, Wi-Fi, the web page and the API are written and compile. Computer tests pass, but nothing has been run on hardware.
 
 | Path | Contents |
 |---|---|
