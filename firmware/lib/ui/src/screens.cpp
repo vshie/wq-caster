@@ -15,7 +15,7 @@ struct Colour { uint8_t r, g, b; };
 int g_dx = 0, g_dy = 0;  // offset for all text
 
 constexpr Colour kWhite{255, 255, 255}, kGrey{165, 172, 178}, kBlue{kLogoR, kLogoG, kLogoB},
-    kAmber{255, 176, 32};
+    kYellow{254, 221, 0};
 
 const Glyph* find(const Font& f, uint16_t code) {
   for (int i = 0; i < f.count; ++i)
@@ -98,7 +98,7 @@ void drawSurface(uint16_t* fb, const SurfaceView& v) {
     const int64_t m = v.uptimeS / 60;
     if (m >= 60) std::snprintf(b, sizeof(b), "On for %d h %02d min", int(m / 60), int(m % 60));
     else std::snprintf(b, sizeof(b), "On for %d min", int(m));
-    centred(fb, kSmall, 40, "Time not set", kAmber);
+    centred(fb, kSmall, 40, "Time not set", kYellow);
     centred(fb, kSmall, 70, b, kGrey);
   }
   reading(fb, 106, fixed(v.imperial ? v.tempC * 1.8f + 32 : v.tempC, 2), v.imperial ? "°F" : "°C",
@@ -109,7 +109,7 @@ void drawSurface(uint16_t* fb, const SurfaceView& v) {
           v.water + " water, " + (v.casts == 1 ? "1 cast" : std::to_string(v.casts) + " casts"),
           kGrey);
   if (v.warning.empty()) centred(fb, kSmall, 340, v.battery, kGrey);
-  else centred(fb, kSmall, 340, v.warning, kAmber);
+  else centred(fb, kSmall, 340, v.warning, kYellow);
   if (!v.ssid.empty()) {
     centred(fb, kSmall, 376, shorten(kSmall, v.ssid, 310), kWhite);
     centred(fb, kSmall, 406, v.address, kGrey);
@@ -125,7 +125,7 @@ void drawCasting(uint16_t* fb, float angle, const std::string& caption, bool ale
   // The logo's open centre holds the caption, two short lines at most.
   const size_t space = caption.find(' ');
   if (caption.empty()) return;
-  const Colour c = alert ? kAmber : kWhite;
+  const Colour c = alert ? kYellow : kWhite;
   if (space == std::string::npos) {
     centred(fb, kSmall, 217, caption, c);
   } else {

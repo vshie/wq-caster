@@ -55,12 +55,13 @@ It also draws the screens to `screens.ppm`.
 To try the web page on a computer, with pretend casts, at http://127.0.0.1:8080:
 
     g++ -std=c++17 -Ilib/core/src -isystem .pio/libdeps/caster/ArduinoJson/src lib/core/src/*.cpp test/host_server.cpp -o /tmp/host_server
-    /tmp/host_server
+    python3 tools/make_web.py /tmp/page.html
+    /tmp/host_server /tmp/page.html
 
-The page is `web/index.html`. Each build packs it into `src/net/page_data.h`.
+The page is `web/index.html`, with its font in `web/roboto.woff2`. Each build packs both into `src/net/page_data.h`. The colours, logo and font follow the Blue Robotics brand guide.
 
-After changing `assets/br-logo.png`, run `python tools/make_logo.py`. `tools/make_fonts.py` makes the screen fonts from Inter.
+After changing `assets/br-logo.png`, run `python tools/make_logo.py`. `tools/make_fonts.py` makes the screen fonts from `assets/Roboto-Medium.ttf`.
 
 ## Libraries
 
-Arduino_GFX, ArduinoJson, and the Blue Robotics MS5837, KellerLD, TMP119 and TSYS01 libraries, each pinned to a commit in `platformio.ini`. The Blue Robotics libraries are MIT licensed, and the Inter font uses the SIL Open Font License. Their licences are not copied here, so include them if you distribute the firmware.
+Arduino_GFX, ArduinoJson, and the Blue Robotics MS5837, KellerLD, TMP119 and TSYS01 libraries, each pinned to a commit in `platformio.ini`. The Blue Robotics libraries are MIT licensed, and the Roboto font uses the SIL Open Font License (`assets/Roboto-LICENSE.txt`). The library licences are not copied here, so include them if you distribute the firmware.

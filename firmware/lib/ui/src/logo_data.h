@@ -3,7 +3,7 @@
 #include <cstdint>
 
 constexpr int kLogoSize = 360;
-constexpr uint8_t kLogoR = 44, kLogoG = 153, kLogoB = 206;
+constexpr uint8_t kLogoR = 38, kLogoG = 153, kLogoB = 208;
 const uint8_t kLogoAlpha[kLogoSize * kLogoSize] = {
 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,

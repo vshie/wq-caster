@@ -5,44 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WQ Caster</title>
 <style>
-:root { --bg:#f3f6f8; --card:#fff; --ink:#14222b; --soft:#566873; --line:#d6dfe4; --blue:#1b7fb0; --warn:#8a5200; --warnbg:#fff0d6; --bad:#b3261e; }
-@media (prefers-color-scheme: dark) { :root { --bg:#0d1418; --card:#172127; --ink:#eef3f6; --soft:#9fb0ba; --line:#2c3a42; --blue:#4fb3e3; --warn:#ffc46b; --warnbg:#3a2a0e; --bad:#ff8a80; } }
+/* Blue Robotics brand guide, version 1.0: colours and Roboto. */
+@font-face { font-family:Roboto; src:url(roboto.woff2) format("woff2"); font-weight:100 900; }
+:root { color-scheme:light dark; --whale:#012f46; --blue:#2699d0; --mariner:#135ea4; --yellow:#fedd00; --tuna:#909d8d; --oyster:#403b3b;
+  --bg:#edf6f9; --card:#fff; --ink:#012f46; --soft:#4d626d; --line:#cfe0e8; --main:var(--mariner); --onmain:#fff; --pick:#e3f2f8; --bad:#b3261e; --down:var(--mariner); --up:var(--oyster); }
+@media (prefers-color-scheme:dark) { :root { --bg:#001a28; --card:var(--whale); --ink:#fff; --soft:#a9c3cf; --line:#1d4e66; --main:var(--blue); --onmain:#000; --pick:#0a4059; --bad:#ff9a91; --down:var(--blue); --up:var(--tuna); } }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
-main { max-width:640px; margin:0 auto; padding:16px; }
-header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:4px 0 14px; }
-h1 { font-size:20px; margin:0; } h2 { font-size:17px; margin:0; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Roboto, system-ui, sans-serif; }
+.top { background:var(--whale); color:#fff; }
+.top div { max-width:1240px; margin:0 auto; padding:22px 20px; display:flex; justify-content:space-between; align-items:center; gap:24px; }
+.top svg { width:158px; height:auto; flex:none; display:block; }
+.top p { margin:0; text-align:right; line-height:1.25; font-size:14px; color:#c3dce7; } .name { display:block; font-size:20px; color:#fff; }
+main { max-width:1240px; margin:0 auto; padding:16px; display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+main > div { display:grid; gap:16px; align-content:start; grid-template-columns:minmax(0,1fr); }
+h2 { font-size:19px; margin:0; } h2 + .soft { margin:2px 0 0; }
 .soft { color:var(--soft); font-size:14px; }
-section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px; }
 .live { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.live b { display:block; font-size:34px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.15; }
-.live .unit { font-size:18px; font-weight:500; color:var(--soft); }
-.facts { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:grid; gap:4px; }
+.live b { display:block; font-size:38px; font-variant-numeric:tabular-nums; line-height:1.15; white-space:nowrap; }
+.live .unit { font-size:19px; font-weight:400; color:var(--soft); }
+.facts { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); display:grid; gap:4px; }
 .facts div, .bar { display:flex; justify-content:space-between; gap:12px; align-items:center; }
-.note { background:var(--warnbg); color:var(--warn); border-radius:10px; padding:10px 14px; margin-bottom:14px; }
-.cast { border-top:1px solid var(--line); padding:12px 0; } .cast:first-child { margin-top:12px; } .cast:last-child { padding-bottom:0; }
-.cast strong { font-variant-numeric:tabular-nums; }
-.actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
-button, a.button { font:inherit; font-weight:600; min-height:44px; padding:8px 16px; border-radius:9px; border:1px solid var(--line); background:transparent; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; cursor:pointer; }
-.main { background:var(--blue) !important; border-color:var(--blue) !important; color:#fff !important; }
-@media (prefers-color-scheme: dark) { .main { color:#06212e !important; } }
-.danger { color:var(--bad); }
+.facts span + span { color:var(--ink); text-align:right; }
+.note { background:var(--yellow); color:#000; padding:10px 20px; text-align:center; }
+.stats { display:grid; grid-template-columns:1fr 1fr; gap:8px 28px; margin:14px 0 6px; padding:0; }
+.stats div { display:grid; } .stats dt { color:var(--soft); font-size:14px; } .stats dd { margin:0; font-weight:700; font-size:18px; font-variant-numeric:tabular-nums; }
+#chart { height:400px; touch-action:pan-y; position:relative; }
+#chart svg { display:block; width:100%; height:100%; }
+#chart text { fill:var(--soft); font-size:13px; font-variant-numeric:tabular-nums; } #chart .axis { fill:var(--ink); font-weight:700; }
+.grid { stroke:var(--line); } .frame { stroke:var(--soft); fill:none; } .cross { stroke:var(--soft); stroke-dasharray:2 3; }
+.trace { fill:none; stroke-linejoin:round; } .trace.down { stroke:var(--down); stroke-width:2.5; } .trace.up { stroke:var(--up); stroke-width:1.75; stroke-dasharray:6 4; }
+.dot.down { fill:var(--down); } .dot.up { fill:var(--up); }
+.key { display:flex; flex-wrap:wrap; gap:4px 20px; min-height:24px; margin-top:8px; font-size:14px; color:var(--soft); }
+.key span { display:inline-flex; align-items:center; gap:8px; } .key svg { width:28px; height:4px; overflow:visible; }
+#read { margin-left:auto; color:var(--ink); font-variant-numeric:tabular-nums; }
+.wait { height:100%; display:grid; place-content:center; justify-items:center; gap:12px; text-align:center; }
+.cast { border-top:1px solid var(--line); padding:12px 18px; margin:0 -18px; display:grid; gap:10px; } #casts { margin-top:14px; }
+.cast.on { background:var(--pick); box-shadow:inset 4px 0 var(--blue); }
+.pick { all:unset; cursor:pointer; display:block; } .pick strong { display:block; font-variant-numeric:tabular-nums; }
+.pick:focus-visible { outline:3px solid var(--blue); outline-offset:4px; border-radius:2px; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; } .cast .actions > :last-child { margin-left:auto; }
+button, a.button { font:inherit; font-weight:700; min-height:44px; padding:8px 16px; border-radius:6px; border:1px solid var(--line); background:transparent; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; cursor:pointer; }
+button:disabled { opacity:.55; cursor:default; }
+.main { background:var(--main) !important; border-color:var(--main) !important; color:var(--onmain) !important; }
+.cast .danger { border-color:transparent; } .danger { color:var(--bad) !important; }
 :focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
-label { display:grid; gap:4px; margin-top:12px; font-weight:600; font-size:15px; }
-input, select { font:inherit; min-height:44px; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--ink); width:100%; }
-label small { font-weight:400; color:var(--soft); }
-details { margin-top:14px; } summary { cursor:pointer; font-weight:600; min-height:32px; }
+label { display:grid; gap:4px; margin-top:14px; font-weight:700; font-size:15px; }
+input, select { font:inherit; font-weight:400; min-height:44px; padding:8px 10px; border-radius:6px; border:1px solid var(--tuna); background:var(--card); color:var(--ink); width:100%; }
+::placeholder { color:var(--soft); opacity:1; }
+label small { font-weight:400; font-size:14px; color:var(--soft); }
+details { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; } summary { cursor:pointer; font-weight:700; min-height:32px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; }
-#saved { min-height:22px; }
+.rule { margin:10px 0; line-height:2.9; } .rule input { width:72px; min-height:38px; height:38px; padding:4px 8px; margin:3px 2px; }
+form > .actions { margin-top:18px; } #saved:empty, #reapplied:empty, #got:empty { display:none; } #saved { margin:10px 0 0; }
 [hidden] { display:none !important; }
+@media (min-width:960px) {
+  main { grid-template:"live data" auto "set data" 1fr / 340px minmax(0,1fr); padding:20px; gap:20px; } main > .data { grid-area:data; gap:20px; } main > :first-child { grid-area:live; } main > :last-child { grid-area:set; align-self:start; }
+  #chart { height:470px; } .stats { display:flex; flex-wrap:wrap; }
+  .cast { grid-template-columns:minmax(0,1fr) auto; align-items:center; } .cast .actions { flex-wrap:nowrap; }
+}
 </style>
 </head>
 <body>
-<main>
-<header><h1>WQ Caster</h1><span class="soft" id="device"></span></header>
+<header class="top"><div><svg viewBox="0 0 620 94" role="img" aria-label="Blue Robotics"><path fill="#2699d0" d="M120.9 39.1C129.6 39.1 138.1 39.1 146.5 39C147.9 39 149.3 38.8 150.7 38.4C153 37.9 155.2 35.4 155.3 33.4C155.4 31.4 153.8 29 151.6 28C150.2 27.5 148.6 27.3 147.1 27.2C139.2 27.1 131.3 27.2 123.5 27.2C122.6 27.2 121.8 27.3 120.9 27.3ZM120.9 68.3L152.7 68.3C152.9 68.3 153.1 68.3 153.4 68.2C157.3 67.3 159.7 65.8 159.9 61.7C160.1 58.1 160.1 54.6 159.9 51.1C159.8 47.5 158.2 45.4 154.9 44.6C153.4 44.2 151.7 44 150.1 44C141.1 43.9 132.1 43.9 123.2 44C122.4 44 121.7 44.1 120.9 44.2ZM158.4 40C159.5 40.8 160.4 41.3 161.2 42C164 44.2 165.4 47 165.4 50.6C165.4 54.4 165.3 58.3 165.4 62.1C165.5 67.5 161.5 71.4 157.2 72.8C155.6 73.4 153.7 73.6 152 73.6C141.1 73.6 130.1 73.5 119.1 73.7C116.3 73.7 114.9 72.9 114.9 69.4C115.1 55.1 115 40.8 115 26.4C115 25.9 114.9 25.4 115 24.8C115.1 23 116 22.2 117.7 22.1C118.6 22 119.4 22.1 120.3 22.1L148.2 22.1C151.8 22.1 154.8 23.4 157.5 25.8C161.2 29 161.9 34.7 159.1 38.6C158.9 38.9 158.7 39.3 158.4 40M243.1 53.9C243.7 54.1 243.8 54.3 244 54.3C251.6 54.3 259.1 54.4 266.6 54.3C268.1 54.3 269.7 53.7 271 53.1C273.3 51.9 273.7 49.3 272.3 47.2C271.3 45.6 269.9 45.1 268.1 45.1L253.5 45.1C251.5 45.1 249.5 45 247.5 45.2C244.8 45.4 243.3 46.9 243.2 49.6C243.1 51 243.1 52.5 243.1 53.9M243.1 59.1L243.1 62.8C243.2 66.6 244.9 68.3 248.8 68.3C254.7 68.4 260.6 68.3 266.4 68.4C267.7 68.4 268.9 68.8 270.3 68.9C270.4 69.9 270.5 70.6 270.5 71.2C270.3 73 269.8 73.5 268 73.5C266.1 73.6 264.3 73.6 262.4 73.6C257.7 73.6 253.1 73.5 248.4 73.6C242.6 73.8 236.9 69.1 237.2 62.5C237.4 58.6 237.2 54.7 237.3 50.9C237.3 44.2 241.5 39.9 248.1 39.8C254.9 39.8 261.7 39.8 268.4 39.8C271.1 39.8 273.3 40.8 275.4 42.4C278.8 45.2 279.2 48.8 278.2 52.6C277.3 56.1 272.4 59.1 269.4 59.1C261.7 59 253.9 59.1 246.2 59.1ZM224.4 40C228.2 39.7 229 40.3 229 43.9C229.1 52.3 229 60.6 229 69C229 69.6 229 70.3 228.8 70.9C228.2 73.5 227.2 74.2 224.9 73.3C223.5 72.7 222.4 72.8 221.1 73.2C220.1 73.5 218.9 73.6 217.8 73.6C211.4 73.6 205 73.5 198.5 73.6C192.7 73.7 187.1 69 187.4 62.4C187.6 56.3 187.4 50.2 187.4 44.2C187.4 43.4 187.3 42.6 187.4 41.9C187.7 40.5 188.8 39.7 190.4 39.8C191.9 39.8 192.9 40.6 193.2 42C193.3 42.8 193.2 43.5 193.2 44.3L193.2 62.8C193.2 66.4 195 68.2 198.7 68.3C204.9 68.3 211.1 68.3 217.3 68.3C221.4 68.2 223.2 66.4 223.2 62.5C223.3 56.2 223.2 49.9 223.2 43.6C223.2 42.3 223.2 41 224.4 40M173.4 47.9L173.4 26.7C173.4 26.1 173.4 25.4 173.4 24.7C173.6 22.9 174.6 21.9 176.4 22C178.1 22 179 22.9 179.2 24.6C179.3 25.1 179.2 25.7 179.2 26.2L179.2 69.2C179.2 69.8 179.3 70.5 179.2 71.2C178.9 72.8 177.8 73.6 176.2 73.6C174.7 73.6 173.6 72.7 173.4 71.3C173.2 70.6 173.3 69.8 173.3 69C173.4 61.9 173.4 54.9 173.4 47.9M66.4 90.2C62.7 84.4 59.9 78.4 58.9 72.2C62.3 69.6 65.4 67.5 68 64.8C76.9 56 77.9 39.4 68.2 29.3C64.9 25.9 61.3 23.2 56.7 21.8C56.1 21.6 55.3 21 55.1 20.4C52.6 13 47.7 7 42.4 1C46 0.1 49.3 0 52.8 0.5C56.6 1.1 60.4 1.6 64 3C78.9 8.6 88.8 19 93.5 34.1C94.8 38.4 95.6 42.9 95.4 47.3C94.9 59.5 90.9 70.4 82.2 79.3C77.8 83.9 72.7 87.5 66.4 90.2M28.9 4.2C32.6 10 35.5 15.9 36.5 22.1C33.2 24.8 30.1 26.9 27.5 29.6C18.7 38.5 17.8 55.1 27.5 65.1C30.8 68.5 34.5 71.2 39 72.6C39.7 72.7 40.5 73.3 40.7 73.9C43.3 81.3 48.1 87.2 53.5 93.2C49.8 94.2 46.6 94.3 43.1 93.7C39.2 93.2 35.4 92.7 31.8 91.4C16.9 85.8 7 75.5 2.2 60.4C0.8 56.1 0 51.7 0.1 47.2C0.6 35 4.6 24.1 13.3 15.1C17.7 10.5 22.8 6.9 28.9 4.2"/><path fill="#fff" d="M322.3 50.7C327.3 55.9 332 60.9 336.6 65.9C337.6 67 338.6 68 339.5 69.1C340.5 70.4 340.6 71.8 339.7 72.7C338.8 73.8 337.2 73.9 335.8 72.9C335.4 72.6 335 72.2 334.6 71.8C328.5 65.3 322.3 58.8 316.3 52.2C315.2 50.9 314.1 50.4 312.3 50.4C307.9 50.6 303.5 50.5 299 50.5C296.5 50.4 295.7 49.7 295.7 47.8C295.7 46.2 296.3 45.4 298 45.3C299.1 45.2 300.3 45.2 301.4 45.2C307.9 45.2 314.4 45.3 321 45.2C322.9 45.1 324.9 44.6 326.8 44C328.8 43.3 329.9 41.6 329.9 39.4C330 37.3 330 35.3 329.9 33.2C329.9 31 328.8 29.3 326.8 28.6C325.3 28 323.8 27.5 322.3 27.4C312.2 27.3 302.1 27.4 292.1 27.4C291.8 27.4 291.5 27.5 290.9 27.7L290.9 68.6C290.9 69.5 291 70.4 290.9 71.3C290.6 73 289.6 73.8 287.9 73.7C286.3 73.6 285.5 72.9 285.3 71.3C285.2 70.6 285.2 69.9 285.2 69.3L285.2 26.6C285.2 26 285.2 25.3 285.3 24.6C285.5 23 286.2 22.3 287.8 22.1C288.4 22.1 288.9 22.1 289.5 22.1C300.3 22.1 311.2 22.1 322 22.1C325.5 22.1 328.6 23 331.3 25C334 27.1 335.5 29.8 335.6 33.2C335.6 35 335.6 36.7 335.6 38.5C335.5 44.4 332.2 48.5 326.5 49.9C325.2 50.1 323.9 50.3 322.3 50.7M415 68.3C418.2 68.3 421.4 68.4 424.6 68.2C428.3 68.1 430 66.2 430.1 62.6C430.1 58.5 430.1 54.5 430.1 50.4C430 47 428.2 45.1 424.7 45C418.3 44.9 411.9 44.9 405.5 45C401.8 45.1 400.1 46.9 400 50.6C400 54.5 400.2 58.3 400 62.2C399.7 66.4 402.6 68.3 406 68.3C409 68.2 412 68.3 415 68.3M400 40.2C403.1 40.1 405.9 39.9 408.8 39.8C414.2 39.8 419.6 39.8 425 39.8C427.7 39.8 430 40.7 432.1 42.3C434.3 44.1 435.6 46.4 435.6 49.1C435.8 54.3 435.8 59.4 435.4 64.6C435 69.6 431.1 73.4 426 73.5C418.7 73.7 411.4 73.6 404.1 73.5C402.7 73.5 401.3 72.9 399.6 72.5C399.5 72.5 399.1 73 398.6 73.2C396.1 74.3 394.5 73.3 394.3 70.6C394.2 69.9 394.3 69.3 394.3 68.6L394.3 27C394.3 26.1 394.2 25.3 394.3 24.4C394.6 22.8 395.4 22 397 22C398.7 21.9 399.7 22.7 399.9 24.4C400.1 25.4 400 26.4 400 27.4C400 31.7 400 36.1 400 40.2M364.9 68.4C368.2 68.4 371.5 68.5 374.8 68.3C378.4 68.2 380.2 66.4 380.2 63C380.3 58.8 380.3 54.5 380.2 50.2C380.2 46.9 378.5 45.1 375.1 45C368.5 44.9 361.8 44.9 355.2 45C351.9 45.1 350.2 47 350.2 50.3C350.2 54.5 350.2 58.6 350.2 62.8C350.3 66.4 352 68.2 355.7 68.3C358.7 68.4 361.8 68.4 364.9 68.4M365.2 39.8C368.6 39.8 371.9 39.8 375.2 39.8C381.7 39.9 385.8 44.2 385.8 50.7C385.9 54.7 385.9 58.6 385.8 62.6C385.8 69.1 381.7 73.5 375.2 73.6C368.5 73.6 361.7 73.7 355 73.6C348.7 73.4 344.5 69.1 344.4 62.8C344.4 58.6 344.4 54.4 344.4 50.2C344.5 44.3 348.7 40 354.6 39.9C358.1 39.7 361.7 39.8 365.2 39.8M465 68.4C468.2 68.4 471.4 68.4 474.6 68.3C478.1 68.2 479.9 66.4 479.9 63C480 58.8 480 54.6 479.9 50.5C479.9 46.9 478.2 45.1 474.7 45C468.2 44.9 461.7 45 455.2 45C452.1 44.9 449.7 47.4 449.8 50.4C450.1 54.5 449.9 58.5 449.9 62.6C449.9 66.6 451.6 68.3 455.7 68.4C458.8 68.4 462 68.4 465 68.4M465.1 39.8C468.4 39.8 471.7 39.8 475 39.8C481.4 39.9 485.5 44.1 485.6 50.4C485.6 54.6 485.6 58.8 485.6 63C485.5 69 481.3 73.4 475.2 73.5C468.3 73.6 461.5 73.6 454.6 73.6C450 73.6 444 69.9 444.1 63C444.2 58.7 444.1 54.5 444.2 50.1C444.3 44.3 448.4 40 454.4 39.8C458 39.7 461.5 39.8 465.1 39.8M595 73.6L581.4 73.6C579 73.5 577.9 72.7 577.9 71C577.9 69.3 579 68.4 581.4 68.4C589.7 68.4 598 68.4 606.3 68.4C607.4 68.4 608.6 68.5 609.6 68.3C611.8 67.9 613.6 66 613.6 64C613.7 62.1 612.1 60.1 609.9 59.6C608.6 59.3 607.3 59.2 605.9 59.2C600.1 59.1 594.2 59.1 588.3 59.1C584.9 59.1 582.1 57.7 580 55.1C577.1 51.7 577.2 47.1 580.2 43.7C582.3 41.3 585 39.9 588.3 39.9L607.9 39.9C609.1 39.9 610.4 39.8 611 41.3C611.6 43 610.8 44.6 608.9 45C608 45.1 607.1 45 606.2 45L590 45C588.5 45 586.9 45 585.6 46.1C584.2 47.2 583.4 48.5 583.8 50.4C584.1 52.2 585.3 53.3 587 53.8C588.2 54.1 589.5 54.1 590.6 54.1C596.2 54.2 601.7 54.1 607.3 54.1C609.7 54.1 612.1 54.5 614.3 55.7C617.6 57.6 619.6 60.6 619.4 64.4C619.1 68.6 616.5 71.4 612.6 72.9C611.2 73.4 609.6 73.6 608 73.6C603.6 73.6 599.3 73.6 595 73.6M556.8 73.6C552.4 73.6 548.1 73.6 543.8 73.6C541.7 73.6 539.6 73.2 537.8 72.1C534.7 70.2 532.7 67.5 532.7 63.7C532.6 58.9 532.5 54.1 532.7 49.2C532.9 44.4 536.9 40.1 541.8 39.9C549 39.6 556.2 39.8 563.3 39.8C565.2 39.8 565.8 40.6 565.9 42.2C565.9 43.7 565.2 44.6 563.6 44.9C562.8 45 562 44.9 561.3 44.9L545.7 44.9C544.7 44.9 543.7 44.9 542.7 45.1C540.1 45.4 538.4 47.1 538.4 49.6C538.3 54.2 538.3 58.8 538.4 63.5C538.4 66.2 540.1 67.9 542.8 68.2C543.8 68.3 544.8 68.3 545.8 68.3L569.4 68.3C570.4 68.3 571.3 68.4 572.3 68.6C573.5 68.9 574.1 69.9 574 71.1C573.9 72.2 573.3 73.3 572 73.5C571.2 73.6 570.4 73.6 569.6 73.6C565.4 73.6 561.1 73.6 556.8 73.6M501.3 39.8C504.1 39.8 506.3 39.8 508.5 39.8C510.4 39.8 511.1 40.6 511.2 42C511.3 43.7 510.5 44.8 508.7 44.9C506.4 45 504.1 44.9 501.6 44.9C501.5 46 501.4 46.8 501.4 47.7L501.4 68.8C501.4 69.6 501.4 70.4 501.3 71.1C501.1 72.8 500.5 73.5 498.8 73.5C497.1 73.6 496.1 72.8 495.9 71.1C495.8 70.3 495.9 69.4 495.9 68.5L495.9 45.5C494.5 44.9 493.1 44.6 491.9 43.8C491.6 43.6 491.4 42.7 491.4 42C491.5 40.4 492.4 39.9 495.9 39.6C495.9 37.3 495.8 34.9 495.9 32.5C495.9 30.4 496.8 29.7 498.8 29.8C500.5 29.9 501.2 30.4 501.3 32.2C501.4 34.6 501.3 37.1 501.3 39.8M523.2 56.8C523.2 61.2 523.2 65.6 523.2 70C523.2 70.8 523.1 71.8 522.6 72.5C521.9 73.7 520.6 73.7 519.4 73.5C518.3 73.2 517.8 72.4 517.7 71.3C517.7 69.9 517.7 68.6 517.7 67.3L517.7 44.5C517.7 43.6 517.6 42.7 517.8 41.8C517.9 40.3 518.7 39.8 520.2 39.8C521.6 39.7 522.6 40.2 523 41.6C523.2 42.3 523.2 43.1 523.2 43.8ZM523.9 32C523.9 34.2 522.6 35.3 520.3 35.2C518 35.2 516.7 33.8 516.7 31.8C516.8 29.6 518.1 28.5 520.5 28.5C522.8 28.6 523.9 29.7 523.9 32"/></svg><p><strong class="name" role="heading" aria-level="1">WQ Caster</strong><span id="device"></span></p></div></header>
 <div class="note" id="offline" role="status" hidden>Not connected. Wi-Fi turns off during a cast and comes back at the surface.</div>
 <div class="note" id="warning" role="status" hidden></div>
-
+<main>
 <section aria-label="Live readings">
   <div class="live">
     <div><span class="soft">Temperature</span><b><span id="temp">--</span> <span class="unit" id="tempUnit">°C</span></b></div>
@@ -56,11 +84,20 @@ details { margin-top:14px; } summary { cursor:pointer; font-weight:600; min-heig
   </div>
 </section>
 
+<div class="data">
+<section id="profile" hidden>
+  <h2>Cast profile</h2><p class="soft" id="which"></p>
+  <dl class="stats" id="stats"></dl>
+  <div id="chart"></div>
+  <div class="key"><span><svg><path class="trace down" d="M0 2H28"/></svg>Going down</span><span><svg><path class="trace up" d="M0 2H28"/></svg>Coming up</span><span id="read"></span></div>
+</section>
 <section>
-  <div class="bar"><h2>Casts</h2><button id="refresh">Refresh</button></div>
-  <div id="casts" aria-live="polite"><p class="soft">Loading</p></div>
+  <div class="bar"><h2>Casts</h2><div class="actions"><button id="all" hidden>Download all</button><button id="refresh">Refresh</button></div></div>
+  <p class="soft" id="got" role="status"></p>
+  <div id="casts"><p class="soft">Loading</p></div>
   <p class="soft" style="margin-bottom:0">If a download doesn't start, open <strong>http://192.168.4.1</strong> in your normal browser.</p>
 </section>
+</div>
 
 <section>
   <h2>Settings</h2>
@@ -71,21 +108,16 @@ details { margin-top:14px; } summary { cursor:pointer; font-weight:600; min-heig
     <label id="densityRow" hidden>Density, kg/m³ <input id="density" type="number" min="900" max="1300" step="0.1" inputmode="decimal"></label>
     <label>Units <select id="units"><option value="metric">Metric (°C, m)</option><option value="imperial">Imperial (°F, ft)</option></select>
       <small>For the screen and this page. Files are always metric.</small></label>
-    <label>Wi-Fi name <input id="ssid" maxlength="32" autocomplete="off"><small>Leave empty for the default. You'll need to join again after a change.</small></label>
+    <label>This caster's network name <input id="ssid" maxlength="32" autocomplete="off"><small>The Wi-Fi name it broadcasts for you to join. It never joins another network. Leave empty for the name shown.</small></label>
     <details><summary>Screen</summary><div class="two">
       <label>Brightness <input id="brightness" type="number" min="20" max="255" inputmode="numeric"></label>
       <label>Rotation <select id="rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
     </div></details>
-    <details><summary>Cast detection</summary><div class="two">
-      <label>Start deeper than, m <input id="start_depth_m" type="number" step="any" inputmode="decimal"></label>
-      <label>For readings in a row <input id="start_samples" type="number" inputmode="numeric"></label>
-      <label>End above, m <input id="end_depth_m" type="number" step="any" inputmode="decimal"></label>
-      <label>For, seconds <input id="end_hold_s" type="number" step="any" inputmode="decimal"></label>
-      <label>Or steady above, m <input id="fallback_depth_m" type="number" step="any" inputmode="decimal"></label>
-      <label>For, seconds <input id="fallback_hold_s" type="number" step="any" inputmode="decimal"></label>
-      <label>Keep before start, s <input id="preroll_s" type="number" step="any" inputmode="decimal"></label>
-      <label>Pressure sensor <select id="sensor"><option value="auto">Automatic</option><option value="bar30">Bar30</option><option value="bar02">Bar02</option><option value="barxt">BarXT</option></select></label>
-    </div><p class="soft">A pressure sensor change applies after a restart.</p></details>
+    <details><summary>Cast detection</summary>
+      <p class="rule">A cast starts deeper than <input id="start_depth_m" aria-label="Start depth in metres" type="number" step="any" inputmode="decimal"> m for <input id="start_samples" aria-label="Readings in a row to start" type="number" inputmode="numeric"> readings in a row. The <input id="preroll_s" aria-label="Seconds kept before the start" type="number" step="any" inputmode="decimal"> seconds before that are kept too.</p>
+      <p class="rule">It ends shallower than <input id="end_depth_m" aria-label="End depth in metres" type="number" step="any" inputmode="decimal"> m for <input id="end_hold_s" aria-label="Seconds to end" type="number" step="any" inputmode="decimal"> seconds, or when it holds still shallower than <input id="fallback_depth_m" aria-label="Holding still depth in metres" type="number" step="any" inputmode="decimal"> m for <input id="fallback_hold_s" aria-label="Seconds holding still" type="number" step="any" inputmode="decimal"> seconds.</p>
+      <label>Pressure sensor <select id="sensor"><option value="auto">Automatic</option><option value="bar30">Bar30</option><option value="bar02">Bar02</option><option value="barxt">BarXT</option></select><small>Applies after a restart.</small></label>
+    </details>
     <div class="actions"><button class="main" type="submit">Save settings</button></div>
     <p id="saved" class="soft" role="status"></p>
   </form>
@@ -99,6 +131,7 @@ details { margin-top:14px; } summary { cursor:pointer; font-weight:600; min-heig
 const $ = id => document.getElementById(id);
 const api = '/api/v1';
 let imperial = false, config = null, synced = false, misses = 0;
+let casts = [], picked = null, profile = null;
 
 async function call(path, method, body) {
   const options = { method: method || 'GET', cache: 'no-store' };
@@ -130,6 +163,7 @@ const dist = m => m === null ? null : imperial ? m * 3.28084 : m;
 
 function paint(s) {
   $('device').textContent = s.ssid;
+  $('ssid').placeholder = 'WQ-Caster-' + s.device;
   $('temp').textContent = show(deg(s.temp_c), 2);
   $('depth').textContent = show(dist(s.depth_m), 2).replace(/^-(0\.00)$/, '$1');
   $('tempUnit').textContent = imperial ? '°F' : '°C';
@@ -153,33 +187,35 @@ async function poll() {
   setTimeout(poll, 1000);
 }
 
+const when = c => c.start_utc ? new Date(c.start_utc).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Time unknown';
+const depthText = m => show(dist(m), 1) + (imperial ? ' ft' : ' m');
+const tempText = t => show(deg(t), 2) + (imperial ? ' °F' : ' °C');
+const seconds = c => Math.round((c.end_t_boot_ms - c.start_t_boot_ms) / 1000);
+const lasted = c => Math.floor(seconds(c) / 60) + ' min ' + seconds(c) % 60 + ' s';
+const flagText = { short: 'short', recovered: 'recovered after power loss', p0_uncertain: 'depth zero uncertain', incomplete: 'some samples missing' };
+const csvPath = c => '/casts/' + c.cast_id + '/data.csv';
+function make(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
 function castRow(c) {
-  const row = document.createElement('div');
-  row.className = 'cast';
-  const seconds = Math.round((c.end_t_boot_ms - c.start_t_boot_ms) / 1000);
-  const title = document.createElement('strong');
-  title.textContent = c.start_utc ? new Date(c.start_utc).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Time unknown';
-  const facts = document.createElement('div');
-  facts.className = 'soft';
-  const notes = { short: 'short', recovered: 'recovered after power loss', p0_uncertain: 'depth zero uncertain', incomplete: 'some samples missing' };
-  facts.textContent = [show(dist(c.max_depth_m), 1) + (imperial ? ' ft' : ' m') + ' deep',
-    Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s', c.cast_id]
-    .concat((c.flags || []).map(f => notes[f] || f)).join(' · ');
-  const actions = document.createElement('div');
-  actions.className = 'actions';
-  const get = document.createElement('a');
-  get.className = 'button main';
-  get.href = api + '/casts/' + c.cast_id + '/data.csv';
+  const row = make('div', 'cast' + (c.cast_id === picked ? ' on' : ''));
+  const pick = make('button', 'pick');
+  pick.setAttribute('aria-pressed', c.cast_id === picked);
+  pick.append(make('strong', '', when(c)), make('span', 'soft', [depthText(c.max_depth_m) + ' deep', lasted(c), c.cast_id]
+    .concat((c.flags || []).map(f => flagText[f] || f)).join(' · ')));
+  pick.onclick = () => { choose(c, true); $('profile').scrollIntoView({ block: 'nearest' }); };
+  const actions = make('div', 'actions');
+  const get = make('a', 'button', 'Download CSV');
+  get.href = api + csvPath(c);
   get.download = c.filename;
-  get.textContent = 'Download CSV';
-  const del = document.createElement('button');
-  del.textContent = 'Delete';
-  del.className = 'danger';
+  const del = make('button', 'danger', 'Delete');
   // Confirmed in the page, because pop-up portal windows may block dialogs.
   del.onclick = () => {
-    const yes = document.createElement('button'), no = document.createElement('button');
-    yes.textContent = 'Delete for good'; yes.className = 'danger';
-    no.textContent = 'Keep';
+    const yes = make('button', 'danger', 'Delete for good'), no = make('button', '', 'Keep');
     del.replaceWith(yes, no);
     no.focus();
     no.onclick = () => { yes.remove(); no.replaceWith(del); };
@@ -190,18 +226,208 @@ function castRow(c) {
     };
   };
   actions.append(get, del);
-  row.append(title, facts, actions);
+  row.append(pick, actions);
   return row;
 }
+
+// ---- Cast profile: temperature across the top, depth increasing downwards ----
+
+async function getCsv(c) {
+  const r = await fetch(api + csvPath(c), { cache: 'no-store' });
+  if (!r.ok) throw new Error((await r.json()).message || 'The cast could not be read');
+  return r;
+}
+
+function parse(text) {
+  const lines = text.split('\n'), names = lines[0].trim().split(',');
+  const at = n => names.indexOf(n);
+  const phase = at('phase'), depth = at('depth_m'), main = at('temp_c'), spare = at('ptemp_c');
+  const read = col => {
+    const out = [];
+    for (let i = 1; i < lines.length; i++) {
+      const v = lines[i].split(',');
+      if (v[phase] !== 'cast' || !v[depth] || !v[col]) continue;
+      const d = Number(v[depth]), t = Number(v[col]);
+      if (d >= 0 && isFinite(d) && isFinite(t)) out.push([t, d]);
+    }
+    return out;
+  };
+  let points = read(main), fallback = false;
+  if (points.length < 2) { points = read(spare); fallback = points.length > 1; }
+  let deepest = 0;
+  points.forEach((p, i) => { if (p[1] > points[deepest][1]) deepest = i; });
+  return { down: points.slice(0, deepest + 1), up: points.slice(deepest), fallback };
+}
+
+async function choose(c, force) {
+  picked = c.cast_id;
+  profile = null;
+  $('profile').hidden = false;
+  $('which').textContent = when(c) + ' · ' + c.cast_id;
+  $('casts').querySelectorAll('.cast').forEach((row, i) => {
+    row.classList.toggle('on', casts[i].cast_id === picked);
+    row.firstChild.setAttribute('aria-pressed', casts[i].cast_id === picked);
+  });
+  stats(c);
+  // A long cast is several megabytes, and holds up everything else while it loads.
+  if (!force && seconds(c) > 1800) {
+    const b = make('button', '', 'Show profile');
+    b.onclick = () => choose(c, true);
+    return message('This is a long cast, so it may take a while to load.', b);
+  }
+  message('Loading profile');
+  try {
+    const p = parse(await (await getCsv(c)).text());
+    if (picked !== c.cast_id) return;
+    if (p.down.length + p.up.length < 3) return message('This cast has no temperature readings to plot.');
+    profile = p;
+    stats(c);
+    draw();
+  } catch (e) { if (picked === c.cast_id) message(e instanceof TypeError ? 'The connection dropped. Pick the cast to try again.' : e.message); }
+}
+
+function message(text, extra) {
+  const box = make('div', 'wait soft', text);
+  if (extra) box.append(extra);
+  $('chart').replaceChildren(box);
+  $('read').textContent = '';
+}
+
+function stats(c) {
+  const items = [['Max depth', depthText(c.max_depth_m)], ['Duration', lasted(c)]];
+  if (profile) {
+    let low = Infinity, high = -Infinity;
+    for (const [t] of profile.down.concat(profile.up)) { low = Math.min(low, t); high = Math.max(high, t); }
+    items.push(['Warmest', tempText(high)], ['Coldest', tempText(low)]);
+    if (profile.fallback) items.push(['Temperature from', 'Pressure sensor']);
+  }
+  $('stats').replaceChildren(...items.map(([k, v]) => { const d = make('div'); d.append(make('dt', '', k), make('dd', '', v)); return d; }));
+}
+
+function step(range, count) {
+  const raw = range / count, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return p * [1, 2, 5, 10].find(m => m * p >= raw * 0.999);
+}
+
+const svg = (tag, at, text) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in at) e.setAttribute(k, at[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function draw() {
+  if (!profile) return;
+  const box = $('chart'), W = box.clientWidth, H = box.clientHeight;
+  const L = 48, R = W - 14, T = 52, B = H - 8;
+  const conv = p => [deg(p[0]), dist(p[1])];
+  const down = profile.down.map(conv), up = profile.up.map(conv), all = down.concat(up);
+  let lo = Infinity, hi = -Infinity, deep = 0;
+  for (const [t, d] of all) { lo = Math.min(lo, t); hi = Math.max(hi, t); deep = Math.max(deep, d); }
+  if (hi - lo < 0.5) { const mid = (hi + lo) / 2; lo = mid - 0.25; hi = mid + 0.25; }
+  const ts = step(hi - lo, W < 500 ? 4 : 7), ds = step(deep || 1, 7);
+  lo = Math.floor(lo / ts) * ts; hi = Math.ceil(hi / ts) * ts; deep = (deep || 1) * 1.03;
+  const x = t => L + (t - lo) / (hi - lo) * (R - L), y = d => T + d / deep * (B - T);
+  const digits = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+  const s = svg('svg', { role: 'img', 'aria-label': 'Temperature against depth. Depth increases downwards.' });
+  for (let i = 0; i <= Math.round((hi - lo) / ts); i++) {
+    const t = lo + i * ts;
+    s.append(svg('line', { class: 'grid', x1: x(t), x2: x(t), y1: T, y2: B }),
+      svg('text', { x: x(t), y: T - 9, 'text-anchor': i && x(t) > R - 12 ? 'end' : 'middle' }, t.toFixed(digits(ts))));
+  }
+  for (let i = 0; i * ds <= deep; i++)
+    s.append(svg('line', { class: 'grid', x1: L, x2: R, y1: y(i * ds), y2: y(i * ds) }),
+      svg('text', { x: L - 8, y: y(i * ds) + 4, 'text-anchor': 'end' }, (i * ds).toFixed(digits(ds))));
+  s.append(svg('text', { class: 'axis', x: (L + R) / 2, y: 15, 'text-anchor': 'middle' }, 'Temperature, ' + (imperial ? '°F' : '°C')),
+    svg('text', { class: 'axis', x: 13, y: (T + B) / 2, 'text-anchor': 'middle', transform: `rotate(-90 13 ${(T + B) / 2})` }, 'Depth, ' + (imperial ? 'ft' : 'm')),
+    svg('rect', { class: 'frame', x: L, y: T, width: R - L, height: B - T }));
+  const line = (pts, cls) => {
+    const skip = Math.max(1, Math.floor(pts.length / 1500));
+    const d = pts.filter((p, i) => i % skip === 0 || i === pts.length - 1).map(p => x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('L');
+    s.append(svg('path', { class: 'trace ' + cls, d: 'M' + d }));
+  };
+  line(up, 'up'); line(down, 'down');
+  const cross = svg('g', {});
+  s.append(cross);
+  box.replaceChildren(s);
+  $('read').textContent = '';
+  const near = (pts, d) => pts.reduce((a, p) => Math.abs(p[1] - d) < Math.abs(a[1] - d) ? p : a);
+  s.onpointermove = s.onpointerdown = e => {
+    const at = Math.min(deep / 1.03, Math.max(0, (e.clientY - s.getBoundingClientRect().top - T) / (B - T) * deep));
+    const a = near(down, at), b = near(up, at);
+    cross.replaceChildren(svg('line', { class: 'cross', x1: L, x2: R, y1: y(at), y2: y(at) }),
+      svg('circle', { class: 'dot up', cx: x(b[0]), cy: y(b[1]), r: 4.5 }), svg('circle', { class: 'dot down', cx: x(a[0]), cy: y(a[1]), r: 5 }));
+    $('read').textContent = at.toFixed(1) + (imperial ? ' ft: ' : ' m: ') + a[0].toFixed(2) + ' down, ' + b[0].toFixed(2) + ' up';
+  };
+}
+new ResizeObserver(draw).observe($('chart'));
+
+// ---- Download all: one uncompressed ZIP, built here ----
+
+const crcTable = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+function crc32(b) { let c = -1; for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }
+function zip(files) {
+  const parts = [], index = [];
+  let at = 0, indexSize = 0;
+  const now = new Date();
+  const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
+  const date = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data);
+    const head = (central) => {
+      const v = new DataView(new ArrayBuffer(central ? 46 : 30)), o = central ? 2 : 0;
+      v.setUint32(0, central ? 0x02014b50 : 0x04034b50, true);
+      if (central) v.setUint16(4, 20, true);
+      v.setUint16(4 + o, 20, true); v.setUint16(10 + o, time, true); v.setUint16(12 + o, date, true);
+      v.setUint32(14 + o, crc, true); v.setUint32(18 + o, f.data.length, true); v.setUint32(22 + o, f.data.length, true);
+      v.setUint16(26 + o, name.length, true);
+      if (central) v.setUint32(42, at, true);
+      return v.buffer;
+    };
+    index.push(head(true), name);
+    parts.push(head(false), name, f.data);
+    at += 30 + name.length + f.data.length;
+    indexSize += 46 + name.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, indexSize, true); end.setUint32(16, at, true);
+  return new Blob([...parts, ...index, end.buffer], { type: 'application/zip' });
+}
+
+$('all').onclick = async () => {
+  $('all').disabled = true;
+  try {
+    const list = casts.slice(), files = [];
+    for (const c of list) {
+      $('got').textContent = 'Getting cast ' + (files.length + 1) + ' of ' + list.length;
+      files.push({ name: c.filename, data: new Uint8Array(await (await getCsv(c)).arrayBuffer()) });
+    }
+    files.push({ name: 'casts.json', data: new TextEncoder().encode(JSON.stringify(list, null, 2)) });
+    const a = make('a');
+    a.href = URL.createObjectURL(zip(files));
+    a.download = 'wq-casts-' + new Date().toISOString().slice(0, 10) + '.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('got').textContent = list.length === 1 ? '1 cast downloaded.' : list.length + ' casts downloaded in one ZIP file.';
+  } catch (e) { $('got').textContent = 'Stopped: ' + (e instanceof TypeError ? 'the connection dropped.' : e.message); }
+  $('all').disabled = false;
+};
 
 function alertRow(text) { $('warning').hidden = false; $('warning').textContent = text; }
 
 async function loadCasts() {
   const box = $('casts');
   try {
-    const list = (await call('/casts')).casts;
-    box.replaceChildren(...list.map(castRow));
-    if (!list.length) box.innerHTML = '<p class="soft">No casts yet. They appear here after the unit has been in the water.</p>';
+    casts = (await call('/casts')).casts;
+    box.replaceChildren(...casts.map(castRow));
+    $('all').hidden = !casts.length;
+    const still = casts.find(c => c.cast_id === picked);
+    if (!casts.length) { picked = profile = null; $('profile').hidden = true; }
+    else if (!still) choose(casts[0]);
+    else { $('which').textContent = when(still) + ' · ' + picked; stats(still); draw(); }
+    if (!casts.length) box.innerHTML = '<p class="soft">No casts yet. They appear here after the unit has been in the water.</p>';
   } catch (e) {
     box.innerHTML = '<p class="soft"></p>';
     box.firstChild.textContent = e.message;

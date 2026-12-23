@@ -17,4 +17,4 @@ A small water profiler that logs temperature and depth as it is lowered and rais
 
 - Waveshare's files in `hardware/waveshare/`, and the Waveshare parts inside the detailed case model, belong to Waveshare.
 - The Blue Robotics logo belongs to Blue Robotics.
-- The prebuilt images and screen fonts include third-party libraries and the Inter font under their own licenses. See [firmware/README.md](firmware/README.md#libraries).
+- The prebuilt images and screen fonts include third-party libraries and the Roboto font under their own licenses. See [firmware/README.md](firmware/README.md#libraries).

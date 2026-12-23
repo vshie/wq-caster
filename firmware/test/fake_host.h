@@ -40,7 +40,9 @@ struct FakeHost : core::ApiHost {
       r.depthM = maxDepth * (1 - std::fabs(2.0f * k / rows - 1));
       r.s.bootMs = startMs + k * 200;
       r.s.pressureMbar = 1013.2f + r.depthM * 100.9f;
-      r.s.tempC = 15 - r.depthM * 0.2f;
+      // A warm layer over a thermocline. The sensor lags a little on the way up.
+      const float d = r.depthM + (k > rows / 2 ? 0.35f : 0.0f);
+      r.s.tempC = 11.2f + 6.8f / (1 + std::exp((d - 7.5f) / 1.1f)) - 0.03f * d + 0.02f * std::sin(k * 0.7f);
       r.s.power = core::classifyPower(3.92f);
       store.append(r);
     }

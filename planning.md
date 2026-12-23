@@ -322,8 +322,11 @@ Two screens, no touch. Black background, large text, readable through a housing 
 
 **Page contents**
 1. Status: live readings, battery, card space, clock. Time syncs silently when the page opens.
-2. Casts: ID, start time, duration, maximum depth, flags, download button, and delete with confirmation.
-3. Settings: water type, Wi-Fi name, thresholds, display.
+2. Cast profile: temperature across the top, depth increasing downwards, going down and coming up drawn separately. The newest cast is shown first. Picking another cast shows it. A cast over 30 minutes loads only when asked. The page draws it from `data.csv`, so the API has nothing extra for it.
+3. Casts: ID, start time, duration, maximum depth, flags, download, and delete with confirmation. "Download all" makes one ZIP in the browser.
+4. Settings: water type, the name of the caster's own network, thresholds, display. The caster never joins another network.
+
+The layout is one column on a phone and two from 960 px wide. Style follows the Blue Robotics brand guide: Roboto, and the two-colour logo on Blue Whale.
 
 A cast that starts during a download stops it. The browser reports it as failed, because the file size is sent first. Support HTTP range requests so clients can resume.
 
