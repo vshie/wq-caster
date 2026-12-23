@@ -258,7 +258,7 @@ Schema version, cast ID, device, firmware version, boot number, start and end in
 The fresh and salt values are the ones Blue Robotics uses. An empty `ssid` means `WQ-Caster-<device>`.
 
 - **Unit name:** up to 24 printable ASCII characters, because the round display has no others. It appears on the page and display, and in `meta.json`, download filenames, `/info` and `/status`. A cast keeps the name it was recorded under.
-- **Moving a card:** the name belongs to the hardware. `device` records which caster wrote the file. If a card comes from another caster, this one keeps its own name and setup state from flash, uses the other settings, and rewrites the file. A file with no `device` is taken as written.
+- **Moving a card:** the unit name and network name belong to the hardware. `device` records which caster wrote the file. If a card comes from another caster, this one keeps its own names and setup state from flash, uses the other settings, and rewrites the file. A file with no `device` is taken as written.
 - **Theme:** `dark` or `light`, for the web page only. It is shared by everyone who opens the page.
 - **Missing file:** write one with defaults (salt water).
 - **Invalid value:** keep the last good value and show a warning. Never fail to boot because of config.

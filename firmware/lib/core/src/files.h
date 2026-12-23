@@ -29,8 +29,8 @@ struct Config {
 // leaving `config` unchanged.
 bool parseConfig(const std::string& json, Config& config, std::vector<std::string>& problems);
 std::string writeConfig(const Config& config);
-// A unit's name belongs to the hardware. If `config` was read from a card written
-// by another caster, this restores the name and setup state in `own`. Returns true
+// A unit's name and network name belong to the hardware. If `config` was read from
+// a card written by another caster, this restores them and the setup state from `own`. Returns true
 // if anything changed, so that the file should be written again.
 bool claimConfig(Config& config, const Config& own, const std::string& device);
 bool validUnitName(const std::string& name);

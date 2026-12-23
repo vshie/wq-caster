@@ -173,6 +173,7 @@ bool claimConfig(Config& c, const Config& own, const std::string& device) {
   if (!c.device.empty()) {
     c.unitName = own.unitName;
     c.setupDone = own.setupDone;
+    c.ssid = own.ssid;  // or two casters could share a network name
   }
   c.device = device;
   return true;

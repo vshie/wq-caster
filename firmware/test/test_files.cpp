@@ -41,7 +41,9 @@ static void config() {
   own.setupDone = true;
   Config other = c;
   other.device = "AAAA";
-  CHECK(claimConfig(other, own, "7F3A") && other.unitName == "Boat" && other.device == "7F3A");
+  other.ssid = "Theirs";
+  own.ssid = "Ours";
+  CHECK(claimConfig(other, own, "7F3A") && other.unitName == "Boat" && other.ssid == "Ours" && other.device == "7F3A");
   CHECK(!claimConfig(other, own, "7F3A"));
   other = c;
   other.device = "";
