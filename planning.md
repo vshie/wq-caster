@@ -285,7 +285,7 @@ Every sample is stamped with time since boot, which never jumps. UTC is worked o
 
 Time since boot restarts at every power-up, so a sync corrects only the casts made since the unit was last switched on. **Sync before switching off.** Older casts that were never synced stay labelled "time unknown", with time since boot intact.
 
-Tony may add a backed-up clock later. The board already has a clock chip (PCF85063), which only needs a backup cell on its J2 socket inside the case. The firmware should therefore set the chip at each sync, and trust it at boot only if its "clock stopped" flag is clear. With no cell, that has no effect after a power cycle. With one fitted, the time will be right from power-on with no firmware change.
+The carrier board will get its own I2C clock with a coin cell holder. The part is not chosen yet, and the firmware will need to read it at boot and set it at each sync. Until then, the display's own clock chip (PCF85063) can keep time if a backup cell is fitted to its J2 socket inside the case. The firmware should therefore set the chip at each sync, and trust it at boot only if its "clock stopped" flag is clear. With no cell, that has no effect after a power cycle. With one fitted on J2, the time will be right from power-on with no firmware change.
 
 ### Applying the correction
 
@@ -444,7 +444,7 @@ Each milestone ends with something that can be shown working. Milestones 1 to 7 
 |---|---|
 | Recording rate | 5 Hz for all sensors. This replaces "maximum rate" |
 | Wi-Fi password | None |
-| Unsynced casts from before a power cycle | Left unsynced. A backed-up clock may be added later |
+| Unsynced casts from before a power cycle | Left unsynced. The carrier board will add a backed-up clock |
 | Logo | Supplied as a transparent PNG |
 
 ## 16. Sources

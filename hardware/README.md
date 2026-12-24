@@ -88,6 +88,11 @@ Files in `carrier-board/netlist/`:
 
 **Do not swap in KiCad's stock 2x7 header.** The two connectors meet face to face, so the stock footprint would swap the odd and even rows. The footprint here is numbered so that each pin touches the display pin with the same number.
 
+Still to add when the schematic starts (not in the model or netlist yet):
+
+- **A clock with a coin cell.** A low-cost I2C real-time clock and a coin cell holder, so the time survives a power cycle. The plan is to reuse the clock circuit from an existing Blue Robotics board. It needs space on the board, new parts in the netlist, and a check that its I2C address does not clash with the sensors (0x40, 0x48, 0x76, 0x77).
+- **Blue Robotics' PCB standards.** The schematic, layout, part libraries and board numbering will follow them.
+
 Before ordering a board:
 
 - **Check the fit on a real unit.** Hold the 1:1 print against the case, and try a loose header in the sockets. The header body has under 0.1 mm of side clearance in the case's openings, which were traced from a drawing. Waveshare does not say how deep the sockets' contacts sit.
