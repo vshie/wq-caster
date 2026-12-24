@@ -17,8 +17,13 @@ TUBE_MOUNTS = [(21.5, 0), (0, 21.5), (-21.5, 0), (0, -21.5)]                 # 3
 
 # Rear view: u is to the right (+Y), v is up (+X), as in Waveshare's pinout picture.
 rear = Plane(origin=(0, 0, REAR), xDir=(0, 1, 0), normal=(0, 0, -1))
-CONNECTORS = [('1', -6.5, 5.6), ('2', 6.5, 5.6), ('3', -6.5, -5.6), ('4', 6.5, -5.6)]
-BATTERY = (0, -14.6)                # u, v; surface mount, so the front stays bare
+CONNECTORS = [('1', -6.5, .45), ('2', 6.5, .45), ('3', -6.5, -6.2), ('4', 6.5, -6.2)]
+BATTERY = (0, -14.3)                # u, v; surface mount, so the front stays bare
+COIN_CELL = (-8.5, 12, -10)         # u, v, direction the cell slides out: degrees clockwise from up, clear of the standoffs
+# Clock parts and pull-ups as plain boxes: name, u, v, width, height, thickness, color
+SMALL = [('U1_MCP7940N', 6.5, 9, 6, 4.9, 1.75, .1), ('Y1_32.768kHz', 12.6, 8.8, 1.5, 3.2, .9, .75),
+         ('C1_6pF', 12.6, 11.6, 1, .5, .5, .6), ('C2_6pF', 12.6, 6, 1, .5, .5, .6), ('C3_100nF', 4, 5.3, 1, .5, .5, .6),
+         ('R1_4k7', 8, -12, 1.6, .8, .45, .1), ('R2_4k7', 8, -14, 1.6, .8, .45, .1)]
 
 pins = [(x * PITCH, s * HEADER_Y + t * PITCH / 2) for x in range(-3, 4) for s in (-1, 1) for t in (-1, 1)]
 board = (W('XY', origin=(0, 0, REAR)).circle(DIA / 2).extrude(THICK)
@@ -50,14 +55,19 @@ pads = pads.union(W(rear).pushPoints([(u - 3.4, v + 1.75), (u + 3.4, v + 1.75)])
 battery = (W(rear).center(u, v + 1.75).rect(7.95, 5).extrude(6)
            .cut(W(rear).workplane(offset=1.5).center(u, v + 1.75).rect(5.9, 3.6).extrude(4.5))
            .union(W(rear).pushPoints([(u - 1, v + 1.75), (u + 1, v + 1.75)]).rect(.5, .5).extrude(5)))
-pullups = W(rear).pushPoints([(-1.6, 0), (1.6, 0)]).rect(1.6, .8).extrude(.45)
+u, v, out = COIN_CELL
+holder_loc = place(u, v) * L(V(0, 0, 0), V(0, 0, 1), 180 - out)
+holder = load(here, 'kicad-models', 'BatteryHolder_Keystone_3000_1x12mm.step').moved(holder_loc)
+pads = pads.union(W('XY').pushPoints([(-7.9, 0), (7.9, 0)]).rect(3.5, 3.3).extrude(.03).union(W('XY').circle(5.1).extrude(.03)).val().moved(holder_loc))
+coin = W('XY', origin=(0, 0, .1)).circle(6.25).extrude(2).val()          # CR1220
+small = {n: (W(rear).center(u, v).rect(w, h).extrude(t), c) for n, u, v, w, h, t, c in SMALL}
 copper = pads
 silk = None
 label = lambda t, u, v, s: W(rear).center(u, v).text(t, s, .02, combine=False)
-for t, u, v, s in [*[(f'I2C {n}', u, v + (4 if v > 0 else -4.4), 1.5) for n, u, v in CONNECTORS],
-                   *[('1', u - 3.1, v - 3.2, 1.3) for n, u, v in CONNECTORS],
-                   ('4k7', -1.6, 1.0, .9), ('4k7', 1.6, 1.0, .9), ('USB', -8, -14, 1.8), ('BATT', 8, -14, 1.8),
-                   ('+', u - 2.8, v - 2.4, 1.8), ('-', u + 2.8, v - 2.4, 1.8), ('SCREEN TOP', 0, 15, 1.8)]:
+for t, u, v, s in [*[(f'I2C {n}', u + (6.6 if u > 0 else -6.6), v - (1 if v < 0 else 0), 1.2) for n, u, v in CONNECTORS],
+                   *[('1', u - 4.6, v - 2.2, .9) for n, u, v in CONNECTORS],
+                   ('4k7', 10.2, -12, .9), ('4k7', 10.2, -14, .9), ('USB', -13, -15.5, 1.8), ('BATT', -8, -12.5, 1.8),
+                   ('+', u - 2.8, v - 2.4, 1.8), ('-', u + 2.8, v - 2.4, 1.8), ('SCREEN TOP', 8.5, 15, 1.6), ('CLOCK', 6.5, 12.8, 1.2)]:
     silk = label(t, u, v, s) if silk is None else silk.add(label(t, u, v, s))
 silk = cq.Compound.makeCompound([s for x in silk.vals() for s in x.Solids()])
 
@@ -66,7 +76,9 @@ C = cq.Color
 A.add(board, name='pcb', color=C(.05, .30, .16))
 A.add(copper, name='pads', color=C(.85, .68, .25))
 A.add(silk, name='silkscreen', color=C(.95, .95, .95))
-A.add(pullups, name='pullups_4k7', color=C(.1, .1, .1))
+for n, (s, c) in small.items(): A.add(s, name=n, color=C(c, c, c))
+A.add(holder, name='BT1_Keystone_3000_CR1220_holder', color=C(.8, .8, .82))
+A.add(coin.moved(holder_loc), name='coin_cell_CR1220', color=C(.65, .65, .68))
 for n, h in headers.items(): A.add(h, name=f'{n}_FTSH-107-04-L-D', color=C(.12, .12, .13))
 for n, c in connectors.items(): A.add(c, name=f'I2C_{n}_JST_BM04B-GHS-TBT', color=C(.93, .90, .80))
 A.add(screws, name='screws_M3x6_button_head', color=C(.7, .7, .72))
@@ -84,6 +96,16 @@ for sh, name, loc, _ in D:
         for m, s in mine.items():
             print(f'{m} / {n}: {s.intersect(other).Volume():.3f} mm3')
 b = headers['J3'].BoundingBox()
+
+# Clash check on the rear, with 6.4 mm wide standoffs on the tube mounts and the path of the cell as it slides out
+standoffs = W('XY', origin=(0, 0, REAR - 10)).pushPoints(TUBE_MOUNTS).circle(3.2).extrude(10).val()
+path_out = W('XY', origin=(0, 0, .1)).center(0, -15).rect(12.5, 30).extrude(2).val().moved(holder_loc)
+bodies = {'standoffs': standoffs, 'battery': battery.val(), 'coin cell holder': holder, **headers,
+          **{f'I2C {n}': c for n, c in connectors.items()}, **{n: s.val() for n, (s, _) in small.items()}}
+names = list(bodies)
+clash = {(m, n): bodies[m].intersect(bodies[n]).Volume() for i, m in enumerate(names) for n in names[i + 1:]}
+clash |= {('cell path', n): path_out.intersect(s).Volume() for n, s in bodies.items() if n != 'coin cell holder'}
+print('rear side clashes:', {k: round(v, 3) for k, v in clash.items() if v > .001} or 'none')
 print(f'pin tips at Z {b.zmax:.2f}, {b.zmax - 1.6:.2f} mm into the sockets')
 print(path, round(os.path.getsize(path) / 1e6, 2), 'MB')
 

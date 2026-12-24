@@ -31,7 +31,7 @@ Tubes are `106277-100`, `-150`, `-300` (aluminum) and `100230-101`, `-151`, `-30
 
 ![Rear, front and lined-up views](carrier-board/preview.png)
 
-A 48 mm round, 1.6 mm thick board that plugs into both rear headers of the display and breaks out the sensor bus and battery. The mechanical layout is set. **It is not a routed PCB**: there is no schematic, layout or Gerber file yet.
+A 48 mm round, 1.6 mm thick board that plugs into both rear headers of the display and breaks out the sensor bus and battery. It also carries a clock with a coin cell, so the time survives a power cycle. The mechanical layout is set. **It is not a routed PCB**: there is no schematic, layout or Gerber file yet.
 
 - `carrier-board.step`: 3D model, on the case model's axes, so the two line up when opened together
 - `carrier-board-drawing.pdf`: dimensioned drawing, with a 1:1 view to print and hold against the case
@@ -44,9 +44,11 @@ Positions are from the center, looking at the rear with the USB-C port at the bo
 |---|---|---|
 | J1, J3: Samtec FTSH-107-04-L-D | J1 at -16.25, 0; J3 at +16.25, 0 | Male 2x7, 1.27 mm pitch, on the front. Pins go 3.07 mm into the display's sockets |
 | 4 unplated holes, 3.2 mm | 0, ±21.5 and ±21.5, 0 | Match the 4-hole cap's M3 holes (43 mm circle) |
-| 4 JST-GH, 4-pin, top entry (BM04B-GHS-TBT) | ±6.5, ±5.6 | Plugs go in from the rear |
-| Battery: JST-PH, 2-pin, top entry (B2B-PH-SM4-TB) | 0, -12.85 (body center) | Simplified shape with an estimated height |
-| 2 resistors, 4.7 kΩ | ±1.6, 0 | Pull-ups for the sensor bus |
+| 4 JST-GH, 4-pin, top entry (BM04B-GHS-TBT) | ±6.5, 0.45 and ±6.5, -6.2 | Plugs go in from the rear |
+| Battery: JST-PH, 2-pin, top entry (B2B-PH-SM4-TB) | 0, -12.55 (body center) | Simplified shape with an estimated height |
+| 2 resistors, 4.7 kΩ | 8, -12 and 8, -14 | Pull-ups for the sensor bus |
+| CR1220 holder (Keystone 3000) | -8.5, 12 | The cell slides out past the board edge, 10° left of up, clear of the standoffs |
+| Clock chip, MCP7940N, SOIC-8 | 6.5, 9 | Crystal at 12.6, 8.8, with its two capacitors above and below |
 
 Stack for the 150 mm tube, from the 4-hole cap forward:
 
@@ -71,13 +73,17 @@ All four sensor connectors share the firmware's sensor bus. The other 21 header 
 
 | Net | Display header pins | Board connections |
 |---|---|---|
-| `+3V3` | J3 pins 1 and 13 | Pin 1 of J4 to J7, R1, R2 |
-| `SENSOR_SCL` (GPIO43, marked TX) | J3 pin 11 | Pin 2 of J4 to J7, R1 |
-| `SENSOR_SDA` (GPIO44, marked RX) | J3 pin 9 | Pin 3 of J4 to J7, R2 |
-| `GND` | J3 pin 7, J1 pin 6 | Pin 4 of J4 to J7, J2 pin 2, connector mounting tabs |
+| `+3V3` | J3 pins 1 and 13 | Pin 1 of J4 to J7, R1, R2, U1 pin 8, C3 |
+| `SENSOR_SCL` (GPIO43, marked TX) | J3 pin 11 | Pin 2 of J4 to J7, R1, U1 pin 6 |
+| `SENSOR_SDA` (GPIO44, marked RX) | J3 pin 9 | Pin 3 of J4 to J7, R2, U1 pin 5 |
+| `GND` | J3 pin 7, J1 pin 6 | Pin 4 of J4 to J7, J2 pin 2, connector mounting tabs, U1 pin 4, BT1 -, C1 to C3 |
 | `BAT+` | J1 pin 2 | J2 pin 1 |
+| `VBAT_RTC` | None | BT1 +, U1 pin 3 |
+| `RTC_X1`, `RTC_X2` | None | U1 pins 1 and 2, crystal Y1, C1, C2 |
 
 J4 to J7 are the connectors marked I2C 1 to 4, and J2 is the battery connector. The JST-GH order is [Blue Robotics' standard](https://bluerobotics.com/?p=120973). That standard puts 5 V on pin 1. This board supplies 3.3 V, because the display has 5 V only while USB is plugged in. Blue Robotics lists its Bar pressure sensors for [2.5 to 5.5 V](https://bluerobotics.com/?p=227172). Check any other sensor before using it.
+
+**Clock:** a Microchip MCP7940N on the sensor bus at address 0x6F, which none of the sensors use (0x40, 0x48, 0x76, 0x77). It draws about 0.9 µA from the coin cell, and only while the unit is off, so a 35 mAh CR1220 should last about 4 years. The [datasheet](https://microchip.com/en-us/product/MCP7940N) asks for a crystal with 6 to 9 pF load capacitance and advises against 12.5 pF ones, so Y1 is a 6 pF part (Abracon ABS07-120-32.768KHZ-T). C1 and C2 are 6 pF, which assumes about 1.5 pF of stray capacitance on the board. The caster firmware reads it at power-on and sets it at every sync, from version 0.4.0. This has only been tested with a simulated chip.
 
 Files in `carrier-board/netlist/`:
 
@@ -88,15 +94,18 @@ Files in `carrier-board/netlist/`:
 
 **Do not swap in KiCad's stock 2x7 header.** The two connectors meet face to face, so the stock footprint would swap the odd and even rows. The footprint here is numbered so that each pin touches the display pin with the same number.
 
+The schematic, layout, part libraries and board numbering will follow Blue Robotics' PCB standards.
+
 Before ordering a board:
 
 - **Check the fit on a real unit.** Hold the 1:1 print against the case, and try a loose header in the sockets. The header body has under 0.1 mm of side clearance in the case's openings, which were traced from a drawing. Waveshare does not say how deep the sockets' contacts sit.
 - **Use a 5 V 1 A supply for charging.** The display's charger is set for 2 A, all through one battery pin. The new header is rated above that, but Waveshare does not state a rating for its sockets, and similar ones are typically 1 A. A 1 A supply should give roughly 1.0 to 1.3 A into the battery, which is an estimate.
+- **Check the clock's accuracy.** The two crystal capacitors are a calculation. Compare the first board's clock with a good reference over a few days, then adjust the capacitors or the chip's trim setting.
 - **Check battery polarity.** JST-PH battery leads have no standard polarity. The board marks `+` and `-`.
 
 To rebuild, run these from `hardware/`: `python carrier-board/build_carrier.py carrier-board`, `python carrier-board/draw_carrier.py carrier-board/carrier-board-drawing.pdf` (needs `matplotlib`), then the enclosure script.
 
-The JST-GH connector model in `kicad-models/` comes from the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D), under [CC-BY-SA 4.0 with an exception for use in designs](https://www.kicad.org/libraries/license/), not MIT.
+The JST-GH connector and coin cell holder models in `kicad-models/` come from the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D), under [CC-BY-SA 4.0 with an exception for use in designs](https://www.kicad.org/libraries/license/), not MIT.
 
 ## `blue-robotics/`: Blue Robotics' own files, unmodified
 

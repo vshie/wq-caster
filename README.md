@@ -17,6 +17,6 @@ A small water profiler that logs temperature and depth as it is lowered and rais
 
 - Waveshare's files in `hardware/waveshare/`, and the Waveshare parts inside the detailed case model, belong to Waveshare.
 - Blue Robotics' files in `hardware/blue-robotics/`, and the copies inside the enclosure assembly, belong to Blue Robotics.
-- The connector model in `hardware/carrier-board/kicad-models/` comes from KiCad, under CC-BY-SA 4.0 with an exception for use in designs.
+- The connector and coin cell holder models in `hardware/carrier-board/kicad-models/` come from KiCad, under CC-BY-SA 4.0 with an exception for use in designs.
 - The Blue Robotics logo belongs to Blue Robotics.
 - The prebuilt images and screen fonts include third-party libraries and the Roboto font under their own licenses. See [firmware/README.md](firmware/README.md#libraries).
