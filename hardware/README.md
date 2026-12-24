@@ -63,16 +63,30 @@ The 100 mm tube takes one standoff per corner and the 300 mm tube takes five.
 
 **What holds the display on:** in the tube, it can move forward at most 1.45 mm, even if the foam were crushed flat, so at least 1.6 mm of pin stays in the sockets. With the tube open, only pin friction holds it. Harwin's similar 1.27 mm sockets are rated at [0.1 N or more per pin](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/319/Archer_Series_Cat.pdf), so about 2.8 N in total. That is enough to handle it carefully, not enough for a knock.
 
-Intended wiring, matching the firmware's sensor bus. All four connectors share it:
+### Wiring
 
-| JST-GH pin | Signal | J3 pin | J3 position |
-|---|---|---|---|
-| 1 | 3.3 V | 1, 13 | outer row, bottom and top |
-| 2 | SCL, GPIO43 (marked TXD) | 11 | outer row, 2nd from top |
-| 3 | SDA, GPIO44 (marked RXD) | 9 | outer row, 3rd from top |
-| 4 | GND | 7 | outer row, middle |
+![Carrier board wiring](carrier-board/netlist/pinout.png)
 
-The battery connector goes to J1: `+` to pin 2 (BAT, outer row, bottom) and `-` to pin 6 (GND, outer row, 3rd from bottom).
+All four sensor connectors share the firmware's sensor bus. The other 21 header pins are not connected.
+
+| Net | Display header pins | Board connections |
+|---|---|---|
+| `+3V3` | J3 pins 1 and 13 | Pin 1 of J4 to J7, R1, R2 |
+| `SENSOR_SCL` (GPIO43, marked TX) | J3 pin 11 | Pin 2 of J4 to J7, R1 |
+| `SENSOR_SDA` (GPIO44, marked RX) | J3 pin 9 | Pin 3 of J4 to J7, R2 |
+| `GND` | J3 pin 7, J1 pin 6 | Pin 4 of J4 to J7, J2 pin 2, connector mounting tabs |
+| `BAT+` | J1 pin 2 | J2 pin 1 |
+
+J4 to J7 are the connectors marked I2C 1 to 4, and J2 is the battery connector. The JST-GH order is [Blue Robotics' standard](https://bluerobotics.com/?p=120973). That standard puts 5 V on pin 1. This board supplies 3.3 V, because the display has 5 V only while USB is plugged in. Blue Robotics lists its Bar pressure sensors for [2.5 to 5.5 V](https://bluerobotics.com/?p=227172). Check any other sensor before using it.
+
+Files in `carrier-board/netlist/`:
+
+- `carrier-board.net`: KiCad netlist. In the PCB editor, use File > Import > Netlist.
+- `wq-caster.pretty/`: footprint for J1 and J3. Add it as a footprint library named `wq-caster` first, and place both headers on the side facing the display.
+- `pin-table.csv`: all 28 header pins with position, label text and net
+- `build_netlist.py` and `draw_pinout.py`: sources. The build stops if a pin disagrees between Waveshare's schematic and the label on the back of the unit.
+
+**Do not swap in KiCad's stock 2x7 header.** The two connectors meet face to face, so the stock footprint would swap the odd and even rows. The footprint here is numbered so that each pin touches the display pin with the same number.
 
 Before ordering a board:
 
