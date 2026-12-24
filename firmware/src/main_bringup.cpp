@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "board/buses.h"
+#include "board/carrier_clock.h"
 #include "board/display.h"
 #include "board/onboard.h"
 #include "board/spinner.h"
@@ -68,6 +69,11 @@ String hexList(const std::vector<uint8_t>& addrs) {
 }
 
 void checkClock() {
+  // Set a stopped carrier clock to a known date too. The caster ignores 2000.
+  const core::BackupClock::State carrierClock = carrier::clock().state();
+  if (carrierClock.found && !carrierClock.running) {
+    carrier::clock().set(946684800000LL - esp_timer_get_time() / 1000);
+  }
   g_found.clock = g_clock.begin(buses::onboard());
   core::RtcTime before{}, after{};
   if (!g_found.clock || !g_clock.read(before)) return;
@@ -116,6 +122,16 @@ String report() {
   String s(b);
   if (g_found.clock && g_clock.read(now)) {
     s += "      Clock value    " + String(static_cast<long long>(now.epoch)) + " s (Unix)\n";
+  }
+  const core::BackupClock::State carrierClock = carrier::clock().state();
+  if (carrierClock.found) {
+    snprintf(b, sizeof(b), "%s  Carrier clock  %s, coin cell %s, power %s since it was set, value %lld s (Unix)\n",
+             pass(carrierClock.running && carrierClock.cellInUse),
+             carrierClock.running ? "running" : "stopped", carrierClock.cellInUse ? "on" : "off",
+             carrierClock.powerLost ? "lost" : "not lost", static_cast<long long>(carrierClock.time.epoch));
+    s += b;
+  } else {
+    s += "      Carrier clock  not found\n";
   }
   s += "\nI2C on UART socket: " + hexList(g_found.bus.probe);
   s += "\nI2C on main board:  " + hexList(g_found.bus.onboard);

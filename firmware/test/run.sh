@@ -7,7 +7,7 @@ OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 FLAGS="-std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Wno-maybe-uninitialized -Ilib/core/src -Ilib/ui/src -isystem $JSON"
 PIDS=
-for t in core cast files store api; do
+for t in core cast files store api clock; do
   (g++ $FLAGS lib/core/src/*.cpp test/test_$t.cpp -o "$OUT/$t" && "$OUT/$t") &
   PIDS="$PIDS $!"
 done

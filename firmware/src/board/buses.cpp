@@ -7,6 +7,11 @@ namespace {
 
 bool g_shared = false;
 
+SemaphoreHandle_t mutex() {
+  static SemaphoreHandle_t m = xSemaphoreCreateRecursiveMutex();
+  return m;
+}
+
 std::vector<uint8_t> scan(TwoWire& bus) {
   std::vector<uint8_t> found;
   for (uint8_t a = 0x08; a < 0x78; ++a) {
@@ -23,6 +28,9 @@ bool hasProbe(const std::vector<uint8_t>& addrs) {
 }
 
 }  // namespace
+
+Lock::Lock() { xSemaphoreTakeRecursive(mutex(), portMAX_DELAY); }
+Lock::~Lock() { xSemaphoreGiveRecursive(mutex()); }
 
 Scan begin() {
   Scan s;

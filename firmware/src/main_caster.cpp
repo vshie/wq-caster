@@ -15,6 +15,7 @@
 
 #include "api.h"
 #include "board/buses.h"
+#include "board/carrier_clock.h"
 #include "board/display.h"
 #include "board/onboard.h"
 #include "board/spinner.h"
@@ -28,7 +29,7 @@
 
 namespace {
 
-constexpr char kFirmware[] = "0.3.1";
+constexpr char kFirmware[] = "0.4.0";
 constexpr uint32_t kPeriodMs = 1000 / core::kSampleHz;
 constexpr int kQueueLength = 400;  // over a minute, for a slow card or recovery
 constexpr uint32_t kRetryMs = 10000;
@@ -276,12 +277,19 @@ void finishCast(core::CastInfo& info) {
   if (!saved) closeCard();  // mount it again
 }
 
-// Copies the synced time to the clock chip, to within a few milliseconds.
-void setClockChip() {
+// Copies the synced time to the carrier board's clock and the display's own.
+void setClockChips() {
   core::ClockState clock;
   {
     Locked l;
     clock = g_clock;
+  }
+  if (carrier::clock().state().found) {
+    const bool ok = carrier::clock().set(clock.offsetMs);
+    StoreLocked card;
+    if (g_store) {
+      g_store->logEvent(bootMs(), g_boot, ok ? "carrier clock set" : "carrier clock could not be set");
+    }
   }
   constexpr int kFirstTickMs = 508;
   const int64_t second = (bootMs() + clock.offsetMs) / 1000 + 1;
@@ -306,7 +314,7 @@ void writerTask(void*) {
   for (;;) {
     Message m;
     const bool got = xQueueReceive(g_queue, &m, pdMS_TO_TICKS(100)) == pdTRUE;
-    if (!got && !casting && !g_casting && g_rtcPending.exchange(false)) setClockChip();
+    if (!got && !casting && !g_casting && g_rtcPending.exchange(false)) setClockChips();
 
     StoreLocked card;
     if (got) {
@@ -527,11 +535,20 @@ void displayTask(void*) {
   }
 }
 
-// Uses the clock chip only if it has kept running since a sync, which needs its
-// backup cell or a restart without losing power.
-void readClockChip() {
+// Uses a clock only if it has kept running since a sync. The carrier board's does
+// so on its coin cell. The display's own needs its backup cell, or a restart
+// without losing power.
+void readClockChips() {
+  const int tz = g_flash.getInt("tz", 0);
+  const bool displayClock = g_rtc.begin(buses::onboard());
+  int64_t offset;
+  if (carrier::clock().readOffset(offset) && offset + bootMs() >= core::kEarliestUtcMs) {
+    g_clock = {true, offset, "rtc", tz};
+    g_clockPending = true;
+    return;
+  }
   core::RtcTime t;
-  if (!g_rtc.begin(buses::onboard()) || !g_rtc.read(t) || !t.valid ||
+  if (!displayClock || !g_rtc.read(t) || !t.valid ||
       t.epoch * 1000 < core::kEarliestUtcMs) {
     return;
   }
@@ -542,7 +559,7 @@ void readClockChip() {
     delay(5);
     if (!g_rtc.read(t) || !t.valid) return;
   }
-  g_clock = {true, t.epoch * 1000 - bootMs(), "rtc", static_cast<int>(g_flash.getInt("tz", 0))};
+  g_clock = {true, t.epoch * 1000 - bootMs(), "rtc", tz};
   g_clockPending = true;
 }
 
@@ -587,7 +604,7 @@ void setup() {
   buses::begin();
   g_imu.begin(buses::onboard());
   probes::begin(g_config.pressure);
-  readClockChip();
+  readClockChips();
 
   Serial.printf("WQ Caster %s, device %s, boot %lu. Screen %s, pressure %s, temperature %s, card %s\n",
                 kFirmware, device, static_cast<unsigned long>(g_boot),
