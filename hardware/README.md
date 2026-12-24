@@ -12,35 +12,56 @@ The outside follows Waveshare's drawing to about 0.2 mm and has not been checked
 
 ![Cutaway and front views](enclosure/preview.png)
 
-`wq-caster-2in-enclosure-106277-150.step` holds the 150 mm aluminum tube, O-ring flange, clear acrylic end cap, 4-hole end cap, cased display and carrier board, as named parts. O-rings, locking cords and screws are not included. The display and carrier board float: nothing holds them to the enclosure yet. They are turned 45° so the carrier board's M3 holes line up with the 4-hole cap's.
+`wq-caster-2in-enclosure-106277-150.step` holds the 150 mm aluminum tube, O-ring flange, clear acrylic end cap, 4-hole end cap, cased display, carrier board, standoffs and foam ring, as named parts. O-rings, locking cords and the clear cap's screws are not included.
 
-- **The display cannot sit against the acrylic.** The case is 48 mm across. The flange behind the acrylic opens to 46 mm at most, and to 38 mm at its front lip. The display therefore sits 0.5 mm behind the flange, with its glass 22 mm from the acrylic. The whole 36.75 mm view area shows from straight on, and part of it is hidden from an angle.
+Nothing screws into the display. The carrier board bolts to the 4-hole cap on standoffs, the display plugs onto the board's pins, and closing the tube holds the display between the board and a foam ring on the flange. The display is turned 45° so the board's holes line up with the cap's.
+
+- **The display cannot sit against the acrylic.** The case is 48 mm across. The flange behind the acrylic opens to 46 mm at most, and to 38 mm at its front lip. The display therefore sits 1.45 mm behind the flange, with its glass 23 mm from the acrylic. The whole 36.75 mm view area shows from straight on, and part of it is hidden from an angle.
 - **Side clearance is small.** The buttons reach 24.55 mm from center, inside a 25 mm tube radius. Blue Robotics lists the aluminum tube bore as 50.0 ± 0.5 mm and the acrylic one as 49.5 ± 1.5 mm, so the smallest acrylic tubes would not fit the display.
-- **No room for side plugs.** With about 1 mm between case and tube, the USB-C and SH1.0 sockets cannot take a cable inside the tube. The rear headers can.
-- **Space behind the display:** 99 mm from the carrier board's battery connector to the 4-hole cap's inner end with the 150 mm tube, 49 mm with the 100 mm one.
+- **No room for side plugs.** With about 1 mm between case and tube, the USB-C and SH1.0 sockets cannot take a cable inside the tube. The carrier board brings the connections out of the rear headers instead.
+- **Space behind the carrier board:** 96 mm from its battery connector to the 4-hole cap's inner end with the 150 mm tube, 46 mm with the 100 mm one. The standoffs leave a clear circle about 36 mm across.
 
 To change the tube, run this from `hardware/` (needs `pip install cadquery`):
 
 `python enclosure/build_enclosure.py <output dir> --tube 106277-100`
 
-Tubes are `106277-100`, `-150`, `-300` (aluminum) and `100230-101`, `-151`, `-301` (acrylic). `--display as-asked` puts the display against the acrylic, overlapping the flange, to show the clash.
+Tubes are `106277-100`, `-150`, `-300` (aluminum) and `100230-101`, `-151`, `-301` (acrylic). The standoff count changes with the length.
 
 ## `carrier-board/`: board behind the display, made for this project
 
 ![Rear, front and lined-up views](carrier-board/preview.png)
 
-`carrier-board.step` is a 3D model of a 48 mm round, 1.6 mm thick board that plugs into both rear headers. It is a mechanical model, **not a routed PCB**: there is no schematic, layout or Gerber file yet. It shares the case model's axes, so the two line up when opened together.
+A 48 mm round, 1.6 mm thick board that plugs into both rear headers of the display and breaks out the sensor bus and battery. The mechanical layout is set. **It is not a routed PCB**: there is no schematic, layout or Gerber file yet.
 
-Positions below are from the center, looking at the rear with the USB-C port at the bottom: right, then up.
+- `carrier-board.step`: 3D model, on the case model's axes, so the two line up when opened together
+- `carrier-board-drawing.pdf`: dimensioned drawing, with a 1:1 view to print and hold against the case
+- `carrier-board.dxf`: outline and hole positions, to import into a PCB layout
+- `build_carrier.py` and `draw_carrier.py`: sources
+
+Positions are from the center, looking at the rear with the USB-C port at the bottom: right, then up.
 
 | Feature | Position (mm) | Notes |
 |---|---|---|
-| J1, J3: male 2x7, 1.27 mm pitch | J1 at -16.25, 0; J3 at +16.25, 0 | Rows run up and down, 1.27 mm apart. Pins stand 4 mm off the board and go 2.35 mm into the sockets |
-| 4 holes, 2.4 mm | ±15.75, ±11.55 | Match the case's rear screws. Longer screws hold the board to the display |
-| 4 holes, 3.2 mm | 0, ±21.5 and ±21.5, 0 | Match the M3 holes in the 4-hole end cap (43 mm circle), for standoffs |
+| J1, J3: Samtec FTSH-107-04-L-D | J1 at -16.25, 0; J3 at +16.25, 0 | Male 2x7, 1.27 mm pitch, on the front. Pins go 3.07 mm into the display's sockets |
+| 4 unplated holes, 3.2 mm | 0, ±21.5 and ±21.5, 0 | Match the 4-hole cap's M3 holes (43 mm circle) |
 | 4 JST-GH, 4-pin, top entry (BM04B-GHS-TBT) | ±6.5, ±5.6 | Plugs go in from the rear |
-| Battery: JST-PH, 2-pin, top entry (B2B-PH-SM4-TB) | 0, -14.6 | Surface mount, so nothing pokes out the front. Simplified shape with an estimated height |
+| Battery: JST-PH, 2-pin, top entry (B2B-PH-SM4-TB) | 0, -12.85 (body center) | Simplified shape with an estimated height |
 | 2 resistors, 4.7 kΩ | ±1.6, 0 | Pull-ups for the sensor bus |
+
+Stack for the 150 mm tube, from the 4-hole cap forward:
+
+| Part | Length (mm) |
+|---|---|
+| M3 spacer | 2.00 |
+| 2 M3x50 male-female standoffs per corner, 5.5 mm across flats (such as Würth 971500324) | 100.00 |
+| Carrier board | 1.60 |
+| M3x6 button-head screws (ISO 7380), heads between board and case | 1.65 |
+| Display | 12.30 |
+| 2 mm silicone foam ring, 42 mm inside and 47 mm outside, compressed | 1.45 |
+
+The 100 mm tube takes one standoff per corner and the 300 mm tube takes five.
+
+**What holds the display on:** in the tube, it can move forward at most 1.45 mm, even if the foam were crushed flat, so at least 1.6 mm of pin stays in the sockets. With the tube open, only pin friction holds it. Harwin's similar 1.27 mm sockets are rated at [0.1 N or more per pin](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/319/Archer_Series_Cat.pdf), so about 2.8 N in total. That is enough to handle it carefully, not enough for a knock.
 
 Intended wiring, matching the firmware's sensor bus. All four connectors share it:
 
@@ -55,15 +76,13 @@ The battery connector goes to J1: `+` to pin 2 (BAT, outer row, bottom) and `-` 
 
 Before ordering a board:
 
-- **Measure the case.** The header plastic has under 0.1 mm of side clearance in the case's openings, which were traced from a drawing. The screw thread (M2 assumed) and depth are also estimates.
-- **M3 screw heads do not fit on the front.** The board lies flat on the metal case, so use threaded standoffs soldered or pressed in from the rear.
-- **Keep the front bare and insulated**, because it touches the metal case.
-- **Charging current is too high for one pin.** The display charges at up to 2 A, and all of it passes through the single BAT pin. Headers of this size are typically rated 1 A per pin ([Harwin's M50, for example](https://cdn.harwin.com/pdfs/Archer_Overview_PTM.pdf)), and the JST-PH connector is rated 2 A. Lower the charge current to 1 A or less, or charge the battery separately.
+- **Check the fit on a real unit.** Hold the 1:1 print against the case, and try a loose header in the sockets. The header body has under 0.1 mm of side clearance in the case's openings, which were traced from a drawing. Waveshare does not say how deep the sockets' contacts sit.
+- **Use a 5 V 1 A supply for charging.** The display's charger is set for 2 A, all through one battery pin. The new header is rated above that, but Waveshare does not state a rating for its sockets, and similar ones are typically 1 A. A 1 A supply should give roughly 1.0 to 1.3 A into the battery, which is an estimate.
 - **Check battery polarity.** JST-PH battery leads have no standard polarity. The board marks `+` and `-`.
 
-To rebuild, run `python carrier-board/build_carrier.py carrier-board` from `hardware/`, then the enclosure script.
+To rebuild, run these from `hardware/`: `python carrier-board/build_carrier.py carrier-board`, `python carrier-board/draw_carrier.py carrier-board/carrier-board-drawing.pdf` (needs `matplotlib`), then the enclosure script.
 
-The connector and pin header models in `kicad-models/` come from the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D), under [CC-BY-SA 4.0 with an exception for use in designs](https://www.kicad.org/libraries/license/), not MIT.
+The JST-GH connector model in `kicad-models/` comes from the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D), under [CC-BY-SA 4.0 with an exception for use in designs](https://www.kicad.org/libraries/license/), not MIT.
 
 ## `blue-robotics/`: Blue Robotics' own files, unmodified
 
