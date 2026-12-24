@@ -308,7 +308,7 @@ Two screens, no touch. Black background, large text, readable through a housing 
 
 **Casting**
 - Spinning circular Blue Robotics logo, one turn every 4 s, at 12 frames per second or better **[default]**.
-- The first board test reached only 9.2. Sending the logo in strips from fast internal memory, and only its square rather than the whole screen, replaced that. **[bench]** measure it again.
+- The first board test reached only 9.2. Sending the logo in strips from fast internal memory, and only its square rather than the whole screen, replaced that. It now runs at 13.7.
 - Rotate the logo live on processor core 0. Sampling runs on core 1, so the two don't compete.
 - Drawing has the lowest priority. Drop frames, never samples.
 
@@ -411,7 +411,7 @@ The cast, time, depth and config code must not depend on Arduino, so it can be t
 
 Each milestone ends with something that can be shown working. Milestones 1 to 7 are written and wait for the board. Passing simulated tests does not complete them.
 
-**First board test, 2026-12-24, no external sensors connected:** CO5300 display working, SD card at 270 kB/s with a slowest 4 kB write of 43 ms, motion sensor and clock reading, 5.000 Hz with no missed samples and 0.5 ms worst timing error. The touch chip did not answer, which doesn't matter here. This covers milestone 1 except the battery.
+**First board test, 2026-12-24, no external sensors connected:** CO5300 display working, SD card working, with slowest 4 kB writes of 43 ms and 114 ms on two card formats (the recording queue holds about 80 s, so this costs no samples), motion sensor and clock reading, 5.000 Hz with no missed samples and 0.5 ms worst timing error. The touch chip did not answer, which doesn't matter here. This covers milestone 1 except the battery.
 
 | # | Milestone | Done when |
 |---|---|---|
