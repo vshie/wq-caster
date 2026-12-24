@@ -9,6 +9,7 @@
 #include <esp_mac.h>
 #include <freertos/idf_additions.h>
 
+#include <algorithm>
 #include <atomic>
 #include <memory>
 
@@ -16,6 +17,7 @@
 #include "board/buses.h"
 #include "board/display.h"
 #include "board/onboard.h"
+#include "board/spinner.h"
 #include "cast.h"
 #include "files.h"
 #include "net/net.h"
@@ -26,12 +28,12 @@
 
 namespace {
 
-constexpr char kFirmware[] = "0.3.0";
+constexpr char kFirmware[] = "0.3.1";
 constexpr uint32_t kPeriodMs = 1000 / core::kSampleHz;
 constexpr int kQueueLength = 400;  // over a minute, for a slow card or recovery
 constexpr uint32_t kRetryMs = 10000;
 constexpr uint32_t kDimAfterMs = 5 * 60 * 1000;
-constexpr uint64_t kLowSpaceBytes = 500000000ULL;
+constexpr uint64_t kLowSpaceBytes = 500000000ULL;  // or a tenth of a small card
 
 struct Message {
   enum Type : uint8_t { Start, Row, End } type;
@@ -221,7 +223,7 @@ void countCard() {
   g_shared.casts = casts;
   g_shared.cardTotal = total;
   g_shared.cardFree = free;
-  g_shared.lowSpace = g_store && free < kLowSpaceBytes;
+  g_shared.lowSpace = g_store && free < std::min(kLowSpaceBytes, total / 10);
 }
 
 void openCard(bool mounted) {
@@ -296,6 +298,10 @@ void writerTask(void*) {
   {
     StoreLocked card;
     if (g_shared.cardOk) openCard(true);
+    if (g_store) {
+      g_store->logEvent(bootMs(), g_boot, std::string("started ") + kFirmware + " after " +
+                                              onboard::resetReason());
+    }
   }
   for (;;) {
     Message m;
@@ -435,6 +441,7 @@ void displayTask(void*) {
   float still[3] = {0, 0, 0};
   int level = -1, turned = -1;
   uint32_t castSeenMs = 0;
+  bool logoShown = false;
   for (;;) {
     Shared s;
     std::string water;
@@ -471,13 +478,19 @@ void displayTask(void*) {
       if (!castSeenMs) castSeenMs = now;
       // Opening the file takes a moment, so don't raise the alarm at once.
       const bool alert = !s.recording && now - castSeenMs > 3000;
-      ui::drawCasting(display::framebuffer(), (now % 4000) / 4000.0f * TWO_PI,
-                      alert ? "NOT RECORDING" : "", alert);
-      display::show();
+      const float angle = (now % 4000) / 4000.0f * TWO_PI;
+      if (logoShown && !alert) {
+        spinner::draw(angle);
+      } else {
+        ui::drawCasting(display::framebuffer(), angle, alert ? "NOT RECORDING" : "", alert);
+        display::show();
+        logoShown = !alert;
+      }
       vTaskDelay(1);
       continue;
     }
     castSeenMs = 0;
+    logoShown = false;
 
     if (s.endedAtMs && now - s.endedAtMs < 4000) {
       char b[48];

@@ -111,6 +111,10 @@ void show() {
   g_canvas->flush();
 }
 void setRotation(int deg) { g_rotation = (deg / 90) & 3; }
+int quarterTurns() { return g_rotation; }
+void showPart(int x, int y, uint16_t* pixels, int w, int h) {
+  g_panel->draw16bitRGBBitmap(x, y, pixels, w, h);
+}
 void setBrightness(uint8_t level) { g_panel->setBrightness(level); }
 
 }  // namespace display

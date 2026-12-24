@@ -1,6 +1,6 @@
 # WQ Caster firmware plan
 
-Version 0.4, 2026-12-23. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 7 is written and compiles. Its logic passes simulated tests, and the web page was checked in a computer browser against pretend casts. Nothing has run on the board yet, so the Wi-Fi network, the pop-up page and all hardware behaviour are untested.
+Version 0.5, 2026-12-24. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 7 is written and compiles. Its logic passes simulated tests, and the web page was checked in a computer browser against pretend casts. The bring-up program has run on the board: display, SD card, motion sensor, clock and 5 Hz timing all work (section 13). External sensors, battery readings, the Wi-Fi network and the caster program itself are still untested there.
 
 This is the build specification for the firmware. Items marked **[default]** are choices made while writing this plan and can be changed. Items marked **[bench]** must be checked on the real board before other work depends on them.
 
@@ -44,7 +44,7 @@ The WQ Caster is a sealed, battery-powered profiler. An external device lowers i
 |---|---|---|
 | Display (QSPI) | CS 9, CLK 10, D0–D3 11–14, RST 21 | Controller is SH8601 or CO5300. Detect at boot |
 | Onboard I2C | SDA 47, SCL 48 | 10 kΩ pull-ups on the board |
-| IMU, QMI8658 | 0x6B | Address inferred from the schematic **[bench]** |
+| IMU, QMI8658 | 0x6B | Confirmed on the board |
 | Clock, PCF85063 | 0x51 | Assume no backup cell. See section 8 |
 | Touch, FT3168 | 0x38 | Not used. Leave uninitialised |
 | microSD | D3/CS 38, CMD/MOSI 39, D0/MISO 40, CLK 41 | Use 1-bit SDMMC, with SPI as fallback |
@@ -224,7 +224,7 @@ Schema version, cast ID, device, firmware version, boot number, start and end in
 - Count every missed sample and record it. Never drop silently.
 - Require a FAT32 card of 32 GB or less.
 - Expect about 40 KB per minute, or 2.3 MB per hour.
-- Warn below 500 MB free. Never delete old casts to make room.
+- Warn below 500 MB free, or a tenth of the card if that is less. Never delete old casts to make room.
 - With no working card, show a clear warning on screen before the unit goes in the water. If a cast starts anyway, show NOT RECORDING with the logo.
 
 ## 7. Configuration
@@ -308,13 +308,14 @@ Two screens, no touch. Black background, large text, readable through a housing 
 
 **Casting**
 - Spinning circular Blue Robotics logo, one turn every 4 s, at 12 frames per second or better **[default]**.
+- The first board test reached only 9.2. Sending the logo in strips from fast internal memory, and only its square rather than the whole screen, replaced that. **[bench]** measure it again.
 - Rotate the logo live on processor core 0. Sampling runs on core 1, so the two don't compete.
 - Drawing has the lowest priority. Drop frames, never samples.
 
 **Artwork:** the 779 × 779 px transparent PNG Tony supplied on 2026-12-23. It is a single blue, so the firmware stores only its shape and draws the colour.
 
 **Panel notes**
-- Read register 0xDA: 0x86 means SH8601, anything else is treated as CO5300, which needs a 6-pixel column offset.
+- Read register 0xDA: 0x86 means SH8601, anything else is treated as CO5300, which needs a 6-pixel column offset. Tony's board reads 0xFF, and shows the picture correctly as a CO5300.
 - Drawing areas must start on even pixels and end on odd ones.
 - Shift the picture slightly every minute and dim after 5 minutes at the surface, to limit burn-in. Movement brings the brightness back, because touch is sealed in.
 
@@ -409,6 +410,8 @@ The cast, time, depth and config code must not depend on Arduino, so it can be t
 ## 13. Build order
 
 Each milestone ends with something that can be shown working. Milestones 1 to 7 are written and wait for the board. Passing simulated tests does not complete them.
+
+**First board test, 2026-12-24, no external sensors connected:** CO5300 display working, SD card at 270 kB/s with a slowest 4 kB write of 43 ms, motion sensor and clock reading, 5.000 Hz with no missed samples and 0.5 ms worst timing error. The touch chip did not answer, which doesn't matter here. This covers milestone 1 except the battery.
 
 | # | Milestone | Done when |
 |---|---|---|

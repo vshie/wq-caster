@@ -136,6 +136,16 @@ void drawCasting(uint16_t* fb, float angle, const std::string& caption, bool ale
   }
 }
 
+void drawSpinRows(uint16_t* out, float angle, int y, int rows) {
+  constexpr int edge = (kSpinSize - kLogoSize) / 2;
+  static_assert(edge >= 0 && (kSpinSize - kLogoSize) % 2 == 0);
+  std::fill(out, out + kSpinSize * rows, 0);
+  const int first = std::max(y, edge), last = std::min(y + rows, edge + kLogoSize);
+  if (first >= last) return;
+  core::drawRotatedRows(kLogoAlpha, kLogoSize, angle, first - edge, last - first,
+                        out + (first - y) * kSpinSize + edge, kSpinSize, kLogoR, kLogoG, kLogoB);
+}
+
 void drawMessage(uint16_t* fb, const std::string& title, const std::string& detail) {
   clear(fb);
   centred(fb, kSmall, 196, title, kWhite);

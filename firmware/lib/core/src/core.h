@@ -44,6 +44,9 @@ Motion decodeMotion(const uint8_t raw[12]);
 // `dstStride` pixels per row), blending `r,g,b` over black. Angle in radians.
 void drawRotated(const uint8_t* src, int size, float angle, uint16_t* dst, int dstStride,
                  uint8_t r, uint8_t g, uint8_t b);
+// The same, for `rows` rows from `firstRow`, which is written to the start of `dst`.
+void drawRotatedRows(const uint8_t* src, int size, float angle, int firstRow, int rows,
+                     uint16_t* dst, int dstStride, uint8_t r, uint8_t g, uint8_t b);
 
 // Timing of a periodic task.
 class IntervalStats {

@@ -70,6 +70,11 @@ Motion decodeMotion(const uint8_t raw[12]) {
 
 void drawRotated(const uint8_t* src, int size, float angle, uint16_t* dst, int dstStride,
                  uint8_t r, uint8_t g, uint8_t b) {
+  drawRotatedRows(src, size, angle, 0, size, dst, dstStride, r, g, b);
+}
+
+void drawRotatedRows(const uint8_t* src, int size, float angle, int firstRow, int rows,
+                     uint16_t* dst, int dstStride, uint8_t r, uint8_t g, uint8_t b) {
   uint16_t lut[256];
   for (int a = 0; a < 256; ++a) {
     lut[a] = ((r * a / 255) >> 3) << 11 | ((g * a / 255) >> 2) << 5 | ((b * a / 255) >> 3);
@@ -79,11 +84,11 @@ void drawRotated(const uint8_t* src, int size, float angle, uint16_t* dst, int d
   const int32_t s = static_cast<int32_t>(std::lround(std::sin(angle) * 65536));
   const int32_t half = (size - 1) * 32768;
   const int64_t mid = size - 1;
-  for (int y = 0; y < size; ++y) {
+  for (int y = firstRow; y < firstRow + rows; ++y) {
     const int64_t dy = 2 * y - mid;
     int32_t u = static_cast<int32_t>((-mid * c + dy * s) / 2) + half;
     int32_t v = static_cast<int32_t>((mid * s + dy * c) / 2) + half;
-    uint16_t* row = dst + y * dstStride;
+    uint16_t* row = dst + (y - firstRow) * dstStride;
     for (int x = 0; x < size; ++x, u += c, v -= s) {
       const int32_t ix = u >> 16, iy = v >> 16;
       if (ix < 0 || iy < 0 || ix >= size - 1 || iy >= size - 1) {

@@ -29,6 +29,11 @@ void drawSurface(uint16_t* fb, const SurfaceView& v);
 // `caption` is drawn under the logo, for example "NOT RECORDING".
 void drawCasting(uint16_t* fb, float angle, const std::string& caption, bool alert);
 
+// Part of the spinning logo without a caption: `rows` rows from `y` of a square
+// of kSpinSize pixels in the middle of the screen.
+constexpr int kSpinSize = 362;
+void drawSpinRows(uint16_t* out, float angle, int y, int rows);
+
 // One or two centred lines, for start-up and "Saved".
 void drawMessage(uint16_t* fb, const std::string& title, const std::string& detail);
 

@@ -33,5 +33,6 @@ class Clock {
 };
 
 float readVcc();
+const char* resetReason();  // why the board last started
 
 }  // namespace onboard

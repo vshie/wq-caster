@@ -5,10 +5,11 @@ The specification is `../planning.md`. There are two programs, sharing all code 
 | Program | Image | What it does |
 |---|---|---|
 | Bring-up | `bringup-factory.bin` | Tests the hardware. Run this first |
-| Caster 0.1.0 | `caster-factory.bin` | Shows live readings, detects casts and records them. No Wi-Fi |
-| Caster 0.3.0 | `caster-wifi-factory.bin` | The same, plus Wi-Fi, the web page, clock sync and the API. The source here builds this one |
+| Caster 0.3.1 | `caster-wifi-factory.bin` | Shows live readings, detects casts, records them, and serves the web page and API over Wi-Fi |
 
-Nothing has run on the board yet.
+`caster-factory.bin` is caster 0.1.0, an old version without Wi-Fi. There is no need to flash it.
+
+The bring-up program has run on the board, with no sensors connected. The caster has not run on it yet.
 
 ## Bring-up
 
@@ -23,7 +24,7 @@ It tests the screen, SD card, IMU, clock and any Blue Robotics sensors, then rea
 - **Wi-Fi:** join `WQ-Caster-` plus four characters. There is no password. The page should open by itself, otherwise go to `http://192.168.4.1`. Opening it sets the clock, and gives the right time to casts made since power-on. Wi-Fi is off during a cast.
 - **First time:** the page asks for a unit name, the water type and a dark or light page. Run it again from the settings.
 - **During a cast:** the spinning logo. It shows NOT RECORDING if the card has a problem.
-- **On the card:** `config.json`, and one folder per cast in `casts/` holding `data.csv` and `meta.json`. `system/events.log` lists saves, recoveries and config problems.
+- **On the card:** `config.json`, and one folder per cast in `casts/` holding `data.csv` and `meta.json`. `system/events.log` lists starts, saves, recoveries and config problems.
 - `config.json` is created on first start. Edit it on the web page or on a computer. Changes made on a computer apply when the card is next read. A different pressure sensor applies after a restart.
 
 ## Before you start

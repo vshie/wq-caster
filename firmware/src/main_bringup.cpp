@@ -10,6 +10,7 @@
 #include "board/buses.h"
 #include "board/display.h"
 #include "board/onboard.h"
+#include "board/spinner.h"
 #include "core.h"
 #include "screens.h"
 #include "sensors/probes.h"
@@ -51,7 +52,7 @@ Row g_latest{};
 bool g_haveRow = false;
 core::IntervalStats g_timing(kPeriodMs * 1000);
 Counters g_counters;
-float g_fps = 0;
+float g_fps = 0, g_drawMs = 0, g_sendMs = 0;
 float g_surface = NAN;
 bool g_sdLogging = false;
 
@@ -80,25 +81,12 @@ void checkClock() {
   g_found.clockTicks = !after.stopped && after.epoch > before.epoch;
 }
 
-const char* resetReason() {
-  switch (esp_reset_reason()) {
-    case ESP_RST_POWERON: return "power on";
-    case ESP_RST_BROWNOUT: return "brownout";
-    case ESP_RST_PANIC: return "crash";
-    case ESP_RST_SW: return "software restart";
-    case ESP_RST_INT_WDT:
-    case ESP_RST_TASK_WDT:
-    case ESP_RST_WDT: return "watchdog";
-    default: return "other";
-  }
-}
-
 String report() {
   xSemaphoreTake(g_lock, portMAX_DELAY);
   const Row row = g_latest;
   const core::IntervalStats timing = g_timing;
   const Counters n = g_counters;
-  const float fps = g_fps;
+  const float fps = g_fps, drawMs = g_drawMs, sendMs = g_sendMs;
   xSemaphoreGive(g_lock);
 
   const core::Power power = core::classifyPower(row.vcc);
@@ -109,15 +97,15 @@ String report() {
       b, sizeof(b),
       "WQ Caster board bring-up, built %s %s\n"
       "Running for %lu s, last reset: %s\n\n"
-      "%s  Display        %s, ID 0x%02X, logo %.1f frames/s\n"
+      "%s  Display        %s, ID 0x%02X, logo %.1f frames/s (draw %.0f ms, send %.0f ms)\n"
       "%s  PSRAM          %lu kB\n"
       "%s  SD card        %s, %llu MB, %.0f kB/s, slowest write %lu ms\n"
       "%s  IMU            address 0x%02X\n"
       "%s  Clock          %s before this start\n"
       "%s  Pressure       %s\n"
       "%s  Temperature    %s\n",
-      __DATE__, __TIME__, millis() / 1000UL, resetReason(), pass(g_found.display),
-      display::panelName(), display::panelId(), fps, pass(psramFound()),
+      __DATE__, __TIME__, millis() / 1000UL, onboard::resetReason(), pass(g_found.display),
+      display::panelName(), display::panelId(), fps, drawMs, sendMs, pass(psramFound()),
       ESP.getPsramSize() / 1024UL, pass(g_found.sd), sdcard::mode(),
       g_found.sd ? sdcard::totalBytes() / 1000000ULL : 0ULL, g_found.sdSpeed,
       static_cast<unsigned long>(g_found.sdWorstMs), pass(g_found.imu), g_imu.address(),
@@ -256,15 +244,21 @@ void displayTask(void*) {
       drawLive();
       vTaskDelay(pdMS_TO_TICKS(kPeriodMs));
     }
+    ui::drawCasting(display::framebuffer(), 0, "", false);
+    display::show();
+    float drawMs, sendMs;
+    spinner::timing(drawMs, sendMs);  // starts a new average
     const uint32_t start = millis();
     uint32_t frames = 0;
     while (millis() - start < kScreenMs) {
-      ui::drawCasting(display::framebuffer(), (millis() - start) / 4000.0f * TWO_PI, "", false);
-      display::show();
+      spinner::draw((millis() - start) / 4000.0f * TWO_PI);
       ++frames;
       vTaskDelay(1);
     }
+    spinner::timing(drawMs, sendMs);
     xSemaphoreTake(g_lock, portMAX_DELAY);
+    g_drawMs = drawMs;
+    g_sendMs = sendMs;
     g_fps = frames * 1000.0f / (millis() - start);
     xSemaphoreGive(g_lock);
   }

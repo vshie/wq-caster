@@ -18,6 +18,9 @@ uint16_t* framebuffer();
 void show();
 
 void setRotation(int deg);  // takes effect from the next frame
+int quarterTurns();         // the same setting, clockwise
+// Sends pixels straight to the panel, not turned. Positions and sizes must be even.
+void showPart(int x, int y, uint16_t* pixels, int w, int h);
 void setBrightness(uint8_t level);
 
 }  // namespace display

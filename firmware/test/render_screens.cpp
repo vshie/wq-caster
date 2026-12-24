@@ -1,4 +1,5 @@
 // Writes the screens to a PPM image. Build: see README.md.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -24,6 +25,19 @@ int main(int argc, char** argv) {
   drawCasting(s[3].data(), 0.8f, "", false);
   drawCasting(s[4].data(), 0, "NOT RECORDING", true);
   drawMessage(s[5].data(), "Cast saved", "12.4 m, 3 min");
+  // The logo sent in strips must match the full-screen version.
+  constexpr int kRows = 16, kStart = (kScreen - kSpinSize) / 2;
+  std::vector<uint16_t> strips(kScreen * kScreen, 0), part(kSpinSize * kRows);
+  for (int y = 0; y < kSpinSize; y += kRows) {
+    const int rows = std::min(kRows, kSpinSize - y);
+    drawSpinRows(part.data(), 0.8f, y, rows);
+    for (int r = 0; r < rows; ++r)
+      std::copy_n(&part[r * kSpinSize], kSpinSize, &strips[(kStart + y + r) * kScreen + kStart]);
+  }
+  if (strips != s[3]) {
+    std::printf("The strips do not match the full logo\n");
+    return 1;
+  }
   FILE* f = std::fopen(argc > 1 ? argv[1] : "screens.ppm", "wb");
   std::fprintf(f, "P6 %d %d 255\n", kScreen * 3, kScreen * 2);
   for (int y = 0; y < kScreen * 2; ++y)

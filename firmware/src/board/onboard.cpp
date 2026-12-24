@@ -101,6 +101,23 @@ bool Clock::write(int year, int month, int day, int hour, int minute, int second
   return bus_->endTransmission() == 0;
 }
 
+const char* resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power on";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_PWR_GLITCH: return "power glitch";
+    case ESP_RST_PANIC:
+    case ESP_RST_CPU_LOCKUP: return "crash";
+    case ESP_RST_SW: return "software restart";
+    case ESP_RST_USB: return "USB reset";
+    case ESP_RST_JTAG: return "JTAG reset";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT: return "watchdog";
+    default: return "other";
+  }
+}
+
 float readVcc() {
   uint32_t mv = 0;
   for (int i = 0; i < 16; ++i) mv += analogReadMilliVolts(PIN_BATTERY_ADC);
