@@ -1,6 +1,6 @@
 # WQ Caster firmware plan
 
-Version 0.5, 2026-12-24. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 7 is written and compiles. Its logic passes simulated tests, and the web page was checked in a computer browser against pretend casts. The bring-up program has run on the board: display, SD card, motion sensor, clock and 5 Hz timing all work (section 13). External sensors, battery readings, the Wi-Fi network and the caster program itself are still untested there.
+Version 0.6, 2026-12-24. Status: Tony's decisions are in section 15. The firmware for milestones 1 to 7 is written and compiles. Its logic passes simulated tests, and the web page was checked in a computer browser against pretend casts. The bring-up program has run on the board: display, SD card, motion sensor, clock and 5 Hz timing all work (section 13). External sensors, battery readings, the Wi-Fi network and the caster program itself are still untested there.
 
 This is the build specification for the firmware. Items marked **[default]** are choices made while writing this plan and can be changed. Items marked **[bench]** must be checked on the real board before other work depends on them.
 
@@ -46,6 +46,7 @@ The WQ Caster is a sealed, battery-powered profiler. An external device lowers i
 | Onboard I2C | SDA 47, SCL 48 | 10 kΩ pull-ups on the board |
 | IMU, QMI8658 | 0x6B | Confirmed on the board |
 | Clock, PCF85063 | 0x51 | Assume no backup cell. See section 8 |
+| Carrier board clock, MCP7940N | 0x6F on the probe bus | With coin cell. See section 8 |
 | Touch, FT3168 | 0x38 | Not used. Leave uninitialised |
 | microSD | D3/CS 38, CMD/MOSI 39, D0/MISO 40, CLK 41 | Use 1-bit SDMMC, with SPI as fallback |
 | Battery sense | GPIO4 | Reads VCC through a 200k/100k divider. See section 4.4 |
@@ -276,7 +277,7 @@ Every sample is stamped with time since boot, which never jumps. UTC is worked o
 1. A client sends its UTC time in milliseconds to `POST /api/v1/time`.
 2. The page sends several requests and uses the one with the shortest round trip, assuming half of it was the delay.
 3. The firmware rejects times earlier than its own build date.
-4. It stores the offset, sets the clock chip and fills in UTC for every cast that lacks it.
+4. It stores the offset, sets the clock chips and fills in UTC for every cast that lacks it.
 5. Casts that already have UTC are left alone unless the user chooses "Replace cast times" on the page, or the client sends `"reapply": true`.
 
 `meta.json` records the source (`browser`, `blueos` or `rtc`). Logs are always UTC. The browser also sends its UTC offset so the screen can show local time.
@@ -285,7 +286,15 @@ Every sample is stamped with time since boot, which never jumps. UTC is worked o
 
 Time since boot restarts at every power-up, so a sync corrects only the casts made since the unit was last switched on. **Sync before switching off.** Older casts that were never synced stay labelled "time unknown", with time since boot intact.
 
-The carrier board has its own clock, a Microchip MCP7940N with a CR1220 cell, on the sensor bus at 0x6F. The firmware does not support it yet. It will need to turn on the oscillator and the battery backup, set the chip at each sync, and read it at boot. Until then, the display's own clock chip (PCF85063) can keep time if a backup cell is fitted to its J2 socket inside the case. The firmware should therefore set the chip at each sync, and trust it at boot only if its "clock stopped" flag is clear. With no cell, that has no effect after a power cycle. With one fitted on J2, the time will be right from power-on with no firmware change.
+The carrier board's clock removes that limit: a Microchip MCP7940N with a CR1220 coin cell, on the sensor bus at 0x6F. It keeps time while the unit is off, so casts have UTC from power-on, with source `rtc`.
+
+- **Every sync sets it**, whether from the web page or BlueOS. A new board or a new coin cell therefore needs one sync before the clock is used.
+- **At power-on it is used only if** it is running and its time is later than the firmware's build date. Otherwise the caster shows "Time not set" as before.
+- **Accuracy:** a sync should set it to within about 0.05 s. The firmware measures how far the clock's ticks are from true seconds and keeps that in the chip's battery-backed memory. After that, the crystal's drift dominates: 20 parts per million is about 1.7 s a day. Each sync corrects it.
+- **Datasheet faults handled:** the oscillator is stopped before loading a new time, and the day is written again after the month and year.
+- Tested against a simulated chip only. **[bench]** Set the time, remove power for a day, and compare.
+
+The display has a clock chip of its own (PCF85063), with no backup cell. It is set at each sync too, and used only if the carrier board's clock isn't there and its "clock stopped" flag is clear. That covers a restart without losing power.
 
 ### Applying the correction
 
@@ -435,7 +444,7 @@ Each milestone ends with something that can be shown working. Milestones 1 to 7 
 | Housing blocks Wi-Fi | Test range in the real housing before finalising it |
 | SD card pauses cause data loss | 10 s buffer, missed-sample counter, test several cards |
 | Phones handle the portal differently | Plain address always works in a browser. Test current phones |
-| Wrong client clock corrupts timestamps | Source recorded, time since boot always kept, time can be reapplied |
+| Wrong client clock corrupts timestamps, and sets the backed-up clock wrong until the next sync | Source recorded, time since boot always kept, time can be reapplied |
 | Open Wi-Fi lets a stranger change or delete data | Accepted by Tony. Confirmation before delete, and Wi-Fi is off during casts |
 
 ## 15. Decisions made by Tony, 2026-12-23
@@ -444,7 +453,7 @@ Each milestone ends with something that can be shown working. Milestones 1 to 7 
 |---|---|
 | Recording rate | 5 Hz for all sensors. This replaces "maximum rate" |
 | Wi-Fi password | None |
-| Unsynced casts from before a power cycle | Left unsynced. The carrier board will add a backed-up clock |
+| Unsynced casts from before a power cycle | Left unsynced. The carrier board's backed-up clock avoids them, and each sync sets it (2026-12-24) |
 | Logo | Supplied as a transparent PNG |
 
 ## 16. Sources

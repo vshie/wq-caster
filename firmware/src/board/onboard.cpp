@@ -5,11 +5,13 @@
 #include <ctime>
 
 #include "../pins.h"
+#include "buses.h"
 
 namespace onboard {
 namespace {
 
 bool writeReg(TwoWire& bus, uint8_t addr, uint8_t reg, uint8_t value) {
+  buses::Lock lock;
   bus.beginTransmission(addr);
   bus.write(reg);
   bus.write(value);
@@ -17,6 +19,7 @@ bool writeReg(TwoWire& bus, uint8_t addr, uint8_t reg, uint8_t value) {
 }
 
 bool readRegs(TwoWire& bus, uint8_t addr, uint8_t reg, uint8_t* out, size_t n) {
+  buses::Lock lock;
   bus.beginTransmission(addr);
   bus.write(reg);
   if (bus.endTransmission(false) != 0) return false;
@@ -89,6 +92,7 @@ bool Clock::setHeld(int64_t epoch) {
 }
 
 bool Clock::write(int year, int month, int day, int hour, int minute, int second) {
+  buses::Lock lock;
   bus_->beginTransmission(kRtcAddr);
   bus_->write(kRtcSeconds);
   bus_->write(core::binToBcd(second));  // also clears the clock-stopped flag

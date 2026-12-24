@@ -6,6 +6,8 @@
 #include <TSYS01.h>
 #include <Wire.h>
 
+#include "../board/buses.h"
+
 namespace probes {
 namespace {
 
@@ -27,6 +29,7 @@ bool answers(uint8_t addr) {
 }  // namespace
 
 bool findPressure() {
+  buses::Lock lock;
   using core::PressureChoice;
   g_pressure = Pressure::None;
   if (g_choice != PressureChoice::BarXT && answers(kAddrMs5837) && g_bar30.init(Wire)) {
@@ -42,6 +45,7 @@ bool findPressure() {
 }
 
 bool findTemperature() {
+  buses::Lock lock;
   g_temperature = Temperature::None;
   if (answers(kAddrTmp119) && g_tmp119.init()) {
     // 8 readings averaged every 125 ms: a fresh, quieter value for each 200 ms row.
@@ -80,6 +84,7 @@ const char* temperatureName() {
 }
 
 Reading read() {
+  buses::Lock lock;
   // The libraries do not report a sensor that has stopped answering, so check
   // that each one is there before trusting its values.
   Reading r;
