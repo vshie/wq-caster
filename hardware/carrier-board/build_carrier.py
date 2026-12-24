@@ -19,6 +19,7 @@ TUBE_MOUNTS = [(21.5, 0), (0, 21.5), (-21.5, 0), (0, -21.5)]                 # 3
 # Rear view: u is to the right (+Y), v is up (+X), as in Waveshare's pinout picture.
 rear = Plane(origin=(0, 0, REAR), xDir=(0, 1, 0), normal=(0, 0, -1))
 CONNECTORS = [('1', -6.5, 5.6), ('2', 6.5, 5.6), ('3', -6.5, -5.6), ('4', 6.5, -5.6)]
+BATTERY = (0, -14.6)                # u, v; surface mount, because tails would touch the metal case
 
 pins = [(x * PITCH, s * HEADER_Y + t * PITCH / 2) for x in range(-3, 4) for s in (-1, 1) for t in (-1, 1)]
 board = (W('XY', origin=(0, 0, REAR)).circle(DIA / 2).extrude(THICK)
@@ -38,6 +39,13 @@ pads = W(rear)
 for _, u, v in CONNECTORS:
     pads = pads.pushPoints([(u + x, v - 1.95) for x in (-1.875, -.625, .625, 1.875)]).rect(.6, 1.7).extrude(.03, combine=True)
     pads = pads.union(W(rear).pushPoints([(u + x, v + 1.4) for x in (-3.725, 3.725)]).rect(1, 2.8).extrude(.03))
+u, v = BATTERY
+pads = pads.union(W(rear).pushPoints([(u - 1, v - .5), (u + 1, v - .5)]).rect(1, 5.5).extrude(.03))
+pads = pads.union(W(rear).pushPoints([(u - 3.4, v + 1.75), (u + 3.4, v + 1.75)]).rect(1.6, 3).extrude(.03))
+# Simplified JST B2B-PH-SM4-TB: outline from KiCad's footprint, height estimated
+battery = (W(rear).center(u, v + 1.75).rect(7.95, 5).extrude(6)
+           .cut(W(rear).workplane(offset=1.5).center(u, v + 1.75).rect(5.9, 3.6).extrude(4.5))
+           .union(W(rear).pushPoints([(u - 1, v + 1.75), (u + 1, v + 1.75)]).rect(.5, .5).extrude(5)))
 pullups = W(rear).pushPoints([(-1.6, 0), (1.6, 0)]).rect(1.6, .8).extrude(.45)
 ring = lambda pts, ro, ri: W('XY', origin=(0, 0, REAR - .03)).pushPoints(pts).circle(ro).circle(ri).extrude(.03)
 copper = pads.union(ring(CASE_SCREWS, 1.9, 1.2)).union(ring(TUBE_MOUNTS, 2.4, 1.6))
@@ -45,7 +53,8 @@ silk = None
 label = lambda t, u, v, s: W(rear).center(u, v).text(t, s, .02, combine=False)
 for t, u, v, s in [*[(f'I2C {n}', u, v + (4 if v > 0 else -4.4), 1.5) for n, u, v in CONNECTORS],
                    *[('1', u - 3.1, v - 3.2, 1.3) for n, u, v in CONNECTORS],
-                   ('4k7', -1.6, 1.0, .9), ('4k7', 1.6, 1.0, .9), ('USB SIDE', 0, -15, 1.8), ('SCREEN TOP', 0, 15, 1.8)]:
+                   ('4k7', -1.6, 1.0, .9), ('4k7', 1.6, 1.0, .9), ('USB', -8, -14, 1.8), ('BATT', 8, -14, 1.8),
+                   ('+', u - 2.8, v - 2.4, 1.8), ('-', u + 2.8, v - 2.4, 1.8), ('SCREEN TOP', 0, 15, 1.8)]:
     silk = label(t, u, v, s) if silk is None else silk.add(label(t, u, v, s))
 silk = cq.Compound.makeCompound([s for x in silk.vals() for s in x.Solids()])
 
@@ -57,6 +66,7 @@ A.add(silk, name='silkscreen', color=C(.95, .95, .95))
 A.add(pullups, name='pullups_4k7', color=C(.1, .1, .1))
 for n, h in headers.items(): A.add(h, name=f'{n}_male_2x7_1.27mm', color=C(.12, .12, .13))
 for n, c in connectors.items(): A.add(c, name=f'I2C_{n}_JST_BM04B-GHS-TBT', color=C(.93, .90, .80))
+A.add(battery, name='battery_JST_B2B-PH-SM4-TB_simplified', color=C(.93, .90, .80))
 path = os.path.join(sys.argv[1], 'carrier-board.step')
 A.export(path, write_pcurves=False)
 
