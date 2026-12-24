@@ -22,16 +22,25 @@ GH = 'Connector_JST:JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertical'
 PH = 'Connector_JST:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical'
 HDR = 'wq-caster:Display_Dock_2x07_P1.27mm'
 RES = 'Resistor_SMD:R_0603_1608Metric'
+CAP = 'Capacitor_SMD:C_0402_1005Metric'
 SENSORS = ['J4', 'J5', 'J6', 'J7']
 COMPONENTS = [('J1', 'Display left header', HDR), ('J3', 'Display right header', HDR), ('J2', 'BATT', PH),
               *[(r, f'I2C {i + 1}', GH) for i, r in enumerate(SENSORS)],
-              ('R1', '4.7k', RES), ('R2', '4.7k', RES)]
+              ('R1', '4.7k', RES), ('R2', '4.7k', RES),
+              ('U1', 'MCP7940N-I/SN', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm'),
+              ('Y1', 'ABS07-120-32.768KHZ-T', 'Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm'),    # 6 pF load; the chip needs 6 to 9 pF
+              ('BT1', 'CR1220', 'Battery:BatteryHolder_Keystone_3000_1x12mm'),
+              ('C1', '6pF C0G', CAP), ('C2', '6pF C0G', CAP), ('C3', '100nF', CAP)]
 NETS = {
-    'GND': [('J1', '6'), ('J3', '7'), ('J2', '2'), ('J2', 'MP')] + [(r, p) for r in SENSORS for p in ('4', 'MP')],
+    'GND': [('J1', '6'), ('J3', '7'), ('J2', '2'), ('J2', 'MP'), ('U1', '4'), ('BT1', '2'), ('C1', '2'), ('C2', '2'), ('C3', '2')] + [(r, p) for r in SENSORS for p in ('4', 'MP')],
     'BAT+': [('J1', '2'), ('J2', '1')],
-    '+3V3': [('J3', '1'), ('J3', '13'), ('R1', '1'), ('R2', '1')] + [(r, '1') for r in SENSORS],
-    'SENSOR_SCL': [('J3', '11'), ('R1', '2')] + [(r, '2') for r in SENSORS],
-    'SENSOR_SDA': [('J3', '9'), ('R2', '2')] + [(r, '3') for r in SENSORS]}
+    '+3V3': [('J3', '1'), ('J3', '13'), ('R1', '1'), ('R2', '1'), ('U1', '8'), ('C3', '1')] + [(r, '1') for r in SENSORS],
+    'SENSOR_SCL': [('J3', '11'), ('R1', '2'), ('U1', '6')] + [(r, '2') for r in SENSORS],
+    'SENSOR_SDA': [('J3', '9'), ('R2', '2'), ('U1', '5')] + [(r, '3') for r in SENSORS],
+    # Clock. U1 pin 7 (alarm output) is not used and may float
+    'VBAT_RTC': [('BT1', '1'), ('U1', '3')],
+    'RTC_X1': [('U1', '1'), ('Y1', '1'), ('C1', '1')],
+    'RTC_X2': [('U1', '2'), ('Y1', '2'), ('C2', '1')]}
 
 def position(ref, n):
     """Pin position on the display: mm from center, rear view, USB-C at the bottom, right and up positive."""
