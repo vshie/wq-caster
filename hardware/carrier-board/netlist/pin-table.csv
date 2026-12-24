@@ -1,0 +1,29 @@
+ref,pin,row,from_top,label_on_unit,schematic,net
+J1,1,inner,7,20,GPIO20/USB_P,not connected
+J1,2,outer,7,BAT,BAT,BAT+
+J1,3,inner,6,19,GPIO19/USB_N,not connected
+J1,4,outer,6,5V,5V,not connected
+J1,5,inner,5,6,GPIO6,not connected
+J1,6,outer,5,GND,GND,GND
+J1,7,inner,4,5,GPIO5,not connected
+J1,8,outer,4,16,GPIO16,not connected
+J1,9,inner,3,3,GPIO3,not connected
+J1,10,outer,3,17,GPIO17,not connected
+J1,11,inner,2,2,GPIO2,not connected
+J1,12,outer,2,7,GPIO7,not connected
+J1,13,inner,1,1,GPIO1,not connected
+J1,14,outer,1,0,GPIO0,not connected
+J3,1,outer,7,3V3,3V3,+3V3
+J3,2,inner,7,18,GPIO18,not connected
+J3,3,outer,6,SCL,SCL/GPIO48,not connected
+J3,4,inner,6,38,GPIO38,not connected
+J3,5,outer,5,SDA,SDA/GPIO47,not connected
+J3,6,inner,5,39,GPIO39,not connected
+J3,7,outer,4,GND,GND,GND
+J3,8,inner,4,40,GPIO40,not connected
+J3,9,outer,3,RX,RXD/GPIO44,SENSOR_SDA
+J3,10,inner,3,41,GPIO41,not connected
+J3,11,outer,2,TX,TXD/GPIO43,SENSOR_SCL
+J3,12,inner,2,46,GPIO46,not connected
+J3,13,outer,1,3V3,3V3,+3V3
+J3,14,inner,1,45,GPIO45,not connected

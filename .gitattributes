@@ -4,3 +4,5 @@
 *.stl binary
 *.bin binary
 *.STEP -text -diff
+*.pdf binary
+*.dxf -text -diff
